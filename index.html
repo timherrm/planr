@@ -612,7 +612,9 @@ $('days-out').addEventListener('change',e=>{const s=e.target.closest('.pfs');if(
 $('days-out').addEventListener('focusin',e=>{if(!e.target.closest('.pfn'))return;snap()});
 $('days-out').addEventListener('input',e=>{const n=e.target.closest('.pfn');if(!n)return;setNote(+n.dataset.d,+n.dataset.k,n.value);save()});
 $('days-out').addEventListener('change',e=>{if(e.target.closest('.pfn'))render()});
-$('days-out').addEventListener('click',e=>{if(e.target.id!=='pick')return;const s=openMenu('start');s.focus();try{s.showPicker()}catch(x){}});
+// "Pick the first day": open the menu without the slide, so the date picker opens in place (not mid-slide, half off screen)
+$('days-out').addEventListener('click',e=>{if(e.target.id!=='pick')return;panel.style.transition='none';const s=openMenu('start');void panel.offsetWidth;
+  s.focus();try{s.showPicker()}catch(x){}requestAnimationFrame(()=>requestAnimationFrame(()=>{panel.style.transition=''}))});
 $('days-out').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
   const p=+b.dataset.p,d=+b.dataset.d,k=+b.dataset.k,l=+b.dataset.l;snap();
   setPin(p,d,k,pinOf(p,d,k)===l?-1:l);render();
