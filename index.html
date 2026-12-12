@@ -282,6 +282,8 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
         <label><span id="l_t0">His train ticket (€, 0 = D-Ticket)</span><input type="number" id="t0" min="0" step="0.5"></label>
         <label><span id="l_t1">Her train ticket (€)</span><input type="number" id="t1" min="0" step="0.5"></label>
         <label class="chk"><input type="checkbox" id="share"> Either of you may drive either car</label>
+        <label class="chk"><input type="checkbox" id="carLim"> Limit days without your own car</label>
+        <label>Max days in a row without your own car<input type="number" id="carMax" min="1" max="5" step="1"></label>
         <div class="gfull"><p class="how">Save the travel settings to a file, then import them into another plan or on another device. Points stay as they are.</p>
           <div class="bar iobar"><button class="btn" id="expT" type="button">Export travel settings</button><button class="btn" id="impT" type="button">Import travel settings</button><input type="file" id="impTf" accept=".json,application/json" hidden></div>
           <p class="note" id="iomsgT" role="status" hidden></p>
@@ -294,7 +296,7 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
         <label>Extra hassle per train ride (points)<input type="number" id="flex" min="0" step="5"></label>
         <label>Penalty for travelling separately the same way (points)<input type="number" id="solo" min="0" step="5"></label>
         <label>Stay balance strength (points per night off target)<input type="number" id="bal" min="0" step="10"></label>
-        <p class="how">How it plans: every morning, day and evening you spend in the same place earns points. Every trip costs one point per minute per traveller, plus its euros times the € weight, plus the train hassle for each train ride. Travelling separately the same way costs the penalty, and driving the other person’s car costs a little extra. Planr checks every combination of where you both are and where both cars are, then picks the plan with the best total that meets your pins, wishes, office hours and hobby evenings, and keeps your trip changes where possible. Overnight and early-morning trips are strongly avoided, and trains outside the train hours are only used when nothing else works. Each night away from the stay balance you chose costs the balance strength. His and her place are the places where each of you works. Default times and prices are rough estimates for one route; replace them with your own.</p>
+        <p class="how">How it plans: every morning, day and evening you spend in the same place earns points. Every trip costs one point per minute per traveller, plus its euros times the € weight, plus the train hassle for each train ride. Travelling separately the same way costs the penalty, and driving the other person’s car costs a little extra. Planr checks every combination of where you both are and where both cars are, then picks the plan with the best total that meets your pins, wishes, office hours and hobby evenings, and keeps your trip changes where possible. Overnight and early-morning trips are strongly avoided, and trains outside the train hours are only used when nothing else works. With the own-car limit on, nobody goes more days in a row without their own car than you allow; a day counts when the car is in the other place overnight. Each night away from the stay balance you chose costs the balance strength. His and her place are the places where each of you works. Default times and prices are rough estimates for one route; replace them with your own.</p>
       </div>
     </details>
       <div class="bar">
@@ -336,7 +338,7 @@ const mkWork=(home,n,s,e)=>({home,wk:WD.map((_,i)=>[i<n?1:0,s,e,0,0])});
 function defaults(){
   return{v:2,names:['He','She'],places:['City A','City B'],start:null,startSet:false,days:2,init:{p:[0,1],c:[0,1]},pins:{},pin3:{},note:{},sample:true,
     work:[mkWork(0,5,'08:00','16:30'),mkWork(1,4,'07:30','16:00')],
-    cfg:{carMin:50,trainMin:80,fuel:10,ticket:[0,19],flex:20,eur:3,tm:60,td:60,te:200,solo:40,share:true,ratio:50,bal:80,pref:100,tFrom:'09:00',tTo:'19:00'},dopt:{},trip:{}};
+    cfg:{carMin:50,trainMin:80,fuel:10,ticket:[0,19],flex:20,eur:3,tm:60,td:60,te:200,solo:40,share:true,ratio:50,bal:80,pref:100,tFrom:'09:00',tTo:'19:00',carLim:true,carMax:2},dopt:{},trip:{}};
 }
 function fromV1(o){ // old format; its pins are no longer used
   const d=defaults(),T={...d,...o,v:2,sample:false,startSet:isDate(o.start),pins:{},cfg:{...d.cfg,...o.cfg},init:{...d.init,...o.init},work:[mkWork(0,0,'08:00','16:30'),mkWork(1,0,'08:00','16:00')]};
@@ -413,37 +415,55 @@ function move(st,a,b,cfg){
   return{ns:np[0]|np[1]<<1|nc[0]<<2|nc[1]<<3,cost,eur,min,legs,a,b};
 }
 function solve(){
-  const cfg=S.cfg,N=S.days*3,moves=[],NIGHT=400;
+  const cfg=S.cfg,N=S.days*3,D=S.days,moves=[],NIGHT=400;
   const pins=[0,1].map(p=>Array.from({length:N},(_,s)=>eff(p,Math.floor(s/3),s%3)));
   for(let st=0;st<16;st++){const best=new Map();
     for(let a=0;a<4;a++)for(let b=0;b<4;b++){const m=move(st,a,b,cfg);if(!m)continue;const o=best.get(m.ns);if(!o||m.cost<o.cost-1e-9)best.set(m.ns,m)}
     moves.push([...best.values()])}
   const init=S.init.p[0]|S.init.p[1]<<1|S.init.c[0]<<2|S.init.c[1]<<3;
-  // your trip choices: try hard to use them (OVB per missed choice), so the rest of the plan adapts around them
-  const OVB=1e5,TRB=1e4,ovs=Array.from({length:N},(_,s)=>tripOf(Math.floor(s/3),s%3));
-  // full state = st + 16*(hn*D1+gn): hn/gn = evenings together at his/her home so far
-  const D1=S.days+1,SZ=16*D1*D1,hh=S.work[0].home,gh=S.work[1].home,r=Math.min(100,Math.max(0,cfg.ratio))/100;
-  let best=new Float64Array(SZ).fill(Infinity);best[init]=0;const back=[];
+  // your trip choices: try hard to use them (OVB per missed choice), so the rest of the plan adapts around them;
+  // trains outside train hours (TRB) and nights over the own-car limit (CARB) only when nothing else works
+  const OVB=1e5,TRB=1e4,CARB=5e3,ovs=Array.from({length:N},(_,s)=>tripOf(Math.floor(s/3),s%3));
+  // stay balance as one number: v = A*(nights at her place) - B*(nights at his place); it costs bal*g*|v|/10 at the end
+  const hh=S.work[0].home,gh=S.work[1].home,same=hh===gh,R=Math.round(Math.min(100,Math.max(0,+cfg.ratio||0))/10);
+  const gcd=(x,y)=>y?gcd(y,x%y):x,g=gcd(R,10-R)||10,A=(10-R)/g,B=R/g,V=same?1:(A+B)*D+1,OFF=same?0:B*D;
+  // own-car limit: nights in a row each of you has spent away from your own car (0..L)
+  const L=carLimit(),K=L?L+1:1,SZ=16*V*K*K;
+  let best=new Float64Array(SZ).fill(Infinity),nb=new Float64Array(SZ);best[init+16*OFF]=0;const back=[],cands=[];
   for(let s=0;s<N;s++){
-    const nb=new Float64Array(SZ).fill(Infinity),prev=new Int32Array(SZ).fill(-1),mv=new Array(SZ),eve=s%3===2,night=s%3===0,tog=[cfg.tm,cfg.td??60,cfg.te][s%3];
-    const ov=ovs[s],om=ov?Array.from({length:16},(_,st)=>move(st,ov[0],ov[1],cfg)):null,sd=Math.floor(s/3),sk=s%3,tp=new Map();
-    // trains outside train hours: only when nothing else works (or you chose it)
+    nb.fill(Infinity);const bk=new Uint16Array(SZ),eve=s%3===2,night=s%3===0,tog=[cfg.tm,cfg.td??60,cfg.te][s%3];
+    const ov=ovs[s],sd=Math.floor(s/3),sk=s%3,tp=new Map();
+    const cl=moves.map((ms,st)=>{const o=ov&&move(st,ov[0],ov[1],cfg);return o?[o,...ms]:ms});cands.push(cl);
     const trPen=m=>{let v=tp.get(m);if(v===undefined){v=m.legs.some(L=>L.m==='train'&&trainOut(legTime(L,sd,sk)))?TRB:0;tp.set(m,v)}return v};
-    for(let i=0;i<SZ;i++){if(best[i]===Infinity)continue;const st=i&15,cnt=i>>4,hn=Math.floor(cnt/D1),gn=cnt%D1;
-      for(const m of om&&om[st]?[om[st],...moves[st]]:moves[st]){const ns=m.ns,a=ns&1,b=ns>>1&1;
-        if(pins[0][s]>=0&&pins[0][s]!==a)continue;
-        if(pins[1][s]>=0&&pins[1][s]!==b)continue;
-        let h2=hn,g2=gn;if(eve&&a===b){if(a===hh)h2++;else if(a===gh)g2++}
-        const j=ns+16*(h2*D1+g2),c=best[i]+m.cost+(night&&m.legs.length?NIGHT:0)-(a===b?tog:0)+(ov&&(m.a!==ov[0]||m.b!==ov[1])?OVB:ov?0:trPen(m));
-        if(c<nb[j]-1e-9){nb[j]=c;prev[j]=i;mv[j]=m}}}
-    back.push([prev,mv]);best=nb}
+    const p0=pins[0][s],p1=pins[1][s];
+    for(let i=0;i<SZ;i++){const bi=best[i];if(bi===Infinity)continue;
+      const st=i&15,rest=i>>4,vi=rest%V,cc=(rest-vi)/V,c0=Math.floor(cc/K),c1=cc%K;
+      for(const m of cl[st]){const ns=m.ns,a=ns&1,b=ns>>1&1;
+        if(p0>=0&&p0!==a)continue;
+        if(p1>=0&&p1!==b)continue;
+        let v2=vi,n0=c0,n1=c1,pen=0;
+        if(eve){if(a===b&&!same)v2+=a===hh?-B:A;
+          if(L){n0=(ns>>2&1)!==a?c0+1:0;if(n0>L){pen+=CARB;n0=L}n1=(ns>>3&1)!==b?c1+1:0;if(n1>L){pen+=CARB;n1=L}}}
+        const j=ns+16*(v2+V*(n0*K+n1)),c=bi+m.cost+pen+(night&&m.legs.length?NIGHT:0)-(a===b?tog:0)+(ov&&(m.a!==ov[0]||m.b!==ov[1])?OVB:ov?0:trPen(m));
+        if(c<nb[j]-1e-9){nb[j]=c;bk[j]=(m.a*5+m.b+1)|(cc<<5)}}}
+    back.push(bk);[best,nb]=[nb,best]}
   let end=-1,bc=Infinity;
-  for(let i=0;i<SZ;i++){if(best[i]===Infinity)continue;const cnt=i>>4,hn=Math.floor(cnt/D1),gn=cnt%D1;
-    const c=best[i]+cfg.bal*Math.abs(gn-r*(hn+gn));if(c<bc-1e-9){bc=c;end=i}}
+  for(let i=0;i<SZ;i++){if(best[i]===Infinity)continue;const vi=(i>>4)%V,c=best[i]+cfg.bal*g*Math.abs(vi-OFF)/10;if(c<bc-1e-9){bc=c;end=i}}
+  // walk back: (a,b) and the earlier counters are stored; the earlier place/car state follows from who moved
   const out=Array(N);let cur=end;
-  for(let s=N-1;s>=0;s--){const[prev,mv]=back[s],m=mv[cur],ov=ovs[s];out[s]={st:cur&15,legs:m.legs,eur:m.eur,a:m.a,b:m.b,ov:!!ov,miss:!!ov&&(m.a!==ov[0]||m.b!==ov[1])};cur=prev[cur]}
+  for(let s=N-1;s>=0;s--){const code=back[s][cur],ab=(code&31)-1,a=Math.floor(ab/5),b=ab%5,pc=code>>5;
+    const ns=cur&15,rest=cur>>4,vi=rest%V,cc=(rest-vi)/V,ap=[Math.floor(cc/K),cc%K];
+    let mask=(a?1:0)|(b?2:0);for(const x of[a,b])if(x===2||x===3)mask|=4<<(x-2);
+    const st=ns^mask,m=cands[s][st].find(q=>q.a===a&&q.b===b&&q.ns===ns),ov=ovs[s];
+    let vp=vi;if(s%3===2&&(ns&1)===(ns>>1&1)&&!same)vp-=(ns&1)===hh?-B:A;
+    // over the limit tonight: away from the own car again after already L nights in a row
+    const over=s%3===2&&L?[0,1].map(p=>(ns>>(2+p)&1)!==(ns>>p&1)&&(p?pc%K:Math.floor(pc/K))===L):[false,false];
+    out[s]={st:ns,legs:m.legs,eur:m.eur,a,b,ov:!!ov,miss:!!ov&&(a!==ov[0]||b!==ov[1]),apart:s%3===2&&L?ap:null,over};
+    cur=st+16*(vp+V*pc)}
   return out;
 }
+// own-car limit in nights (0 = off)
+const carLimit=()=>S.cfg.carLim===false?0:Math.max(1,Math.min(5,Math.round(+S.cfg.carMax)||2));
 // train hours: a timed train ride must leave after tFrom and arrive by tTo (an earlier tTo means after midnight)
 function trainOut(t){if(!t)return false;const f=tmin(S.cfg.tFrom||'00:00');let u=tmin(S.cfg.tTo||'23:59');if(u<=f)u+=1440;return t.dep<f||t.arr>u}
 // when a leg happens: into the day slot = arrive by work start; into the evening = leave when work ends
@@ -528,7 +548,8 @@ function render(){
           h+=`<button type="button"${S.locked?' disabled':''} class="chip p${p}${on?' on':''}${fix?' pin':''}" data-p="${p}" data-d="${d}" data-k="${k}" data-l="${l}" aria-pressed="${pn}" aria-label="${N(p)}, ${P(l)}${pn?', pinned':''}" title="${pn?`Unpin ${N(p)}`:`Pin ${N(p)} to ${P(l)}`}${w&&w!=='pin'&&fix?(w==='work'?' (at work)':' (wish or hobby evening)'):''}">${fix?`<i class="ic">${w==='pin'?lock:w==='work'?bag:home}</i>`:''}<span class="nm">${on?N(p):esc([...S.names[p]][0]||'?')}</span></button>`}
         h+=`<div class="cars">${[0,1].filter(c=>cl[c]===l).map(car).join('')}</div></div>`}
       const why_=pf>=0&&k!==1?noteOf(d,k?1:0):'';
-      h+=`${why_?`<p class="why">${esc(why_)}</p>`:''}</div>`}
+      h+=`${why_?`<p class="why">${esc(why_)}</p>`:''}</div>`;
+      if(x.over)for(const p of[0,1])if(x.over[p])h+=`<p class="tmiss carover">${N(p)} is without ${esc(own(p,false))} car for more than ${carLimit()} day${carLimit()>1?'s':''} in a row: nothing else fits the pins, wishes, work and trip choices.</p>`}
     const po=k=>`<option value=".">no preference</option><option value="0">at his (${P(S.work[0].home)})</option><option value="1">at hers (${P(S.work[1].home)})</option>`;
     h+=`<div class="dfoot"><button type="button" class="hob" data-d="${d}" aria-pressed="${hb}">${home}Hobby day (evening at home)</button>${[0,1].map(k=>`<div class="pfw"><label class="pfl">${k?'Evening':'Morning'} together<select class="pfs" data-d="${d}" data-k="${k}">${po(k)}</select></label>${dopt(d)[1+k]!=='.'?`<input type="text" class="pfn" data-d="${d}" data-k="${k}" maxlength="80" placeholder="Why? (optional)" aria-label="Why ${k?'evening':'morning'} together">`:''}</div>`).join('')}</div>`;
     h+='</article>'}
@@ -551,6 +572,7 @@ const F={
   ic0:[()=>S.init.c[0],v=>S.init.c[0]=+v],ic1:[()=>S.init.c[1],v=>S.init.c[1]=+v],
   t0:[()=>S.cfg.ticket[0],v=>S.cfg.ticket[0]=Math.max(0,+v||0)],t1:[()=>S.cfg.ticket[1],v=>S.cfg.ticket[1]=Math.max(0,+v||0)],
   share:[()=>S.cfg.share,v=>S.cfg.share=v],
+  carLim:[()=>S.cfg.carLim!==false,v=>S.cfg.carLim=!!v],carMax:[()=>S.cfg.carMax,v=>{const n=Math.round(+v);if(n>=1&&n<=5)S.cfg.carMax=n}],
   tFrom:[()=>S.cfg.tFrom,v=>{if(isTime(v))S.cfg.tFrom=v}],tTo:[()=>S.cfg.tTo,v=>{if(isTime(v))S.cfg.tTo=v}],
   wh0:[()=>S.work[0].home,v=>S.work[0].home=+v],wh1:[()=>S.work[1].home,v=>S.work[1].home=+v]
 };
@@ -574,7 +596,7 @@ function fillForm(){
   $('minus').disabled=!S.start||S.days<=1;$('plus').disabled=!S.start||S.days>=MAXD;
   for(const[k,[g]]of Object.entries(F)){const el=$(k);if(el===document.activeElement&&(el.type==='text'||el.type==='number'))continue;
     if(el.type==='checkbox')el.checked=g();else el.value=g();
-    el.disabled=!!S.locked||(/^w\d\d(s|e|r|wk)$/.test(k)&&!S.work[+k[1]].wk[+k[2]][0])}
+    el.disabled=!!S.locked||(/^w\d\d(s|e|r|wk)$/.test(k)&&!S.work[+k[1]].wk[+k[2]][0])||(k==='carMax'&&S.cfg.carLim===false)}
   if(S.locked){for(const id of['minus','plus','clear','reset','undo','imp','impT'])$(id).disabled=true}else{$('clear').disabled=$('reset').disabled=$('imp').disabled=$('impT').disabled=false;$('undo').disabled=!hist.length}
 }
 const main=document.querySelector('main');
@@ -688,7 +710,7 @@ function fromArr(o){
     start:isDate(start)?start:null,startSet:isDate(start),days:Math.min(MAXD,Math.max(1,parseInt(days)||2)),
     init:{p:[bit(init?.[0]),bit(init?.[1])],c:[bit(init?.[2]),bit(init?.[3])]},
     cfg:{...Object.fromEntries(['carMin','trainMin','fuel','flex','eur','tm','td','te','solo','bal'].map(k=>[k,num(c[k],d.cfg[k])])),ratio:Math.min(100,num(c.ratio,50)),
-      ticket:[num(c.ticket?.[0],0),num(c.ticket?.[1],d.cfg.ticket[1])],share:c.share!==false,tFrom:isTime(c.tFrom)?c.tFrom:d.cfg.tFrom,tTo:isTime(c.tTo)?c.tTo:d.cfg.tTo},
+      ticket:[num(c.ticket?.[0],0),num(c.ticket?.[1],d.cfg.ticket[1])],share:c.share!==false,tFrom:isTime(c.tFrom)?c.tFrom:d.cfg.tFrom,tTo:isTime(c.tTo)?c.tTo:d.cfg.tTo,carLim:c.carLim!==false,carMax:Number.isInteger(c.carMax)&&c.carMax>=1&&c.carMax<=5?c.carMax:d.cfg.carMax},
     work:[0,1].map(p=>{const w=Array.isArray(work)?work[p]:null;
       return{home:w?bit(w[0]):p,wk:WD.map((_,i)=>{const r=w&&Array.isArray(w[1])&&w[1][i]||[];return[r[0]?1:0,isTime(r[1])?r[1]:'08:00',isTime(r[2])?r[2]:'16:30',r[3]?1:0,[1,2].includes(r[4])?r[4]:0]})}})};
 
@@ -709,7 +731,7 @@ $('share-btn').onclick=async()=>{const b=$('share-btn'),m=$('sharemsg');
   catch(e){m.hidden=false;m.textContent='Copy this link: '+url}};
 
 /* ---------- export / import: your details, travel settings ---------- */
-const TRAVEL=['carMin','trainMin','tFrom','tTo','fuel','ticket','share'];
+const TRAVEL=['carMin','trainMin','tFrom','tTo','fuel','ticket','share','carLim','carMax'];
 const IO={
   details:{fn:'planr-details.json',btn:['exp','imp','impf'],msg:'iomsg',out:'ioout',what:'details',
     get:()=>({names:S.names,places:S.places,work:S.work.map(w=>[w.home,w.wk])}),
