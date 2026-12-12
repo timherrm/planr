@@ -66,6 +66,12 @@ input[type=text],input[type=number],input[type=date],select{font-size:16px;min-h
 .chip:not(.on){flex:0 0 40px;padding:0;border:1.5px dashed var(--ghost);background:var(--ghostbg);color:var(--mute)}
 .chip:not(.on):hover{border-style:solid;color:var(--ink)}
 .col.both .chip.on{flex:1 1 100%}
+/* people sit at the outer edge (MD left, SDL right); empty spots go away from them:
+   toward the middle when each column has one person, to the outer edge when a column is empty */
+.col .cars{order:3}
+.col0 .chip:not(.on){order:2}
+.col1 .chip:not(.on){order:-1}
+.col1 .cars,.col1.nobody{justify-content:flex-end}
 .chip .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
 .chip .ic{position:absolute;top:3px;left:4px;display:flex;line-height:0}
 .chip .ic svg{width:11px;height:11px}
@@ -430,7 +436,7 @@ function render(){
         h+=`<div class="trip"><span class="when">${[d?'Overnight / early morning':'Early morning',work?'Before work':'In the morning',work?'After work':'In the afternoon'][k]}</span>${x.legs.map(L=>legText(L,d,k)).join('')}</div>`}
       const pf=prefOf(d,k),fx=pf>=0?(pf?'at hers':'at his'):k===2&&hb?'at home':'';
       h+=`<div class="row slot${loc[0]===loc[1]?' tog':''}"><span class="lab">${SL[k]}${fx?`<small class="pf">${fx}</small>`:''}</span>`;
-      for(const l of[0,1]){h+=`<div class="col${loc[0]===l&&loc[1]===l?' both':''}">`;
+      for(const l of[0,1]){h+=`<div class="col col${l}${loc[0]===l&&loc[1]===l?' both':loc[0]!==l&&loc[1]!==l?' nobody':''}">`;
         for(const p of[0,1]){const on=loc[p]===l,w=why(p,d,k),fix=w&&eff(p,d,k)===l;
           const pn=w==='pin'&&fix;
           h+=`<button type="button" class="chip p${p}${on?' on':''}${fix?' pin':''}" data-p="${p}" data-d="${d}" data-k="${k}" data-l="${l}" aria-pressed="${pn}" aria-label="${N(p)}, ${P(l)}${pn?', pinned':''}" title="${pn?`Unpin ${N(p)}`:`Pin ${N(p)} to ${P(l)}`}${w&&w!=='pin'&&fix?(w==='work'?' (at work)':' (wish or hobby evening)'):''}">${fix?`<i class="ic">${w==='pin'?lock:w==='work'?bag:home}</i>`:''}<span class="nm">${on?N(p):esc([...S.names[p]][0]||'?')}</span></button>`}
