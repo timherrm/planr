@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planr trip planner</title>
+<meta name="claude:search" content="A trip planner for two people commuting between two towns, each with a car and the option of a train. Set each person's weekly work schedule, workplace and remote days, choose how nights together are split between both places, pick the first day and add or remove days, mark hobby evenings at home or fix where to be together per morning or evening. Tap names on a day-by-day grid to pin where each person must be. It works out who drives, who rides along or takes the train, with departure times around work, maximising evenings together. Like a carpool or commute scheduler.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1412);--ink:light-dark(#0f1b18,#e6eee9);--mute:light-dark(#566661,#95a59f);
+--line:light-dark(#dfe7e3,#22312d);--card:light-dark(#f5f8f6,#121d1a);--band:#00463c;
+--lime:light-dark(#e6f5c8,#1f3319);--him:light-dark(#1d5fd6,#78a8ff);--her:light-dark(#b8246f,#ff86bd);
+--coral:#ff6f59;--field:light-dark(#ffffff,#0f1916)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:#fff}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 8px}
+header p{margin:0;color:#cfe5dc;max-width:60ch}
+.figs{display:flex;flex-wrap:wrap;gap:12px 32px;grid-column:1/-1;margin-top:8px}
+.fig b{display:block;font:700 clamp(26px,3.4vw,36px)/1.1 "Inter Tight",Inter,sans-serif;color:#e6f5c8}
+.fig span{font-size:14px;color:#cfe5dc}
+.route{width:min(340px,36vw);height:auto;align-self:center}
+@media(max-width:560px){.route{display:none}header .wrap{grid-template-columns:1fr}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+button,select,input{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--mute)}
+.btn.main{background:var(--band);color:#fff;border-color:var(--band)}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.note{font-size:14px;color:var(--mute);margin:0 0 16px}
+details.set{border:1px solid var(--line);border-radius:14px;margin-bottom:20px;background:var(--card)}
+details.set summary{cursor:pointer;padding:12px 16px;font-weight:600;min-height:44px;display:flex;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px 16px;padding:4px 16px 16px}
+.grid h4{grid-column:1/-1;margin:12px 0 0;font:600 15px/1.3 "Inter Tight",Inter,sans-serif}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+label.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px}
+label.chk input{width:22px;height:22px}
+input[type=text],input[type=number],input[type=date],select{font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%}
+.how{grid-column:1/-1;font-size:14px;color:var(--mute);margin:4px 0 0;max-width:80ch}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:16px}
+.day{border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--bg)}
+.day h3{margin:0 0 8px;font:600 17px/1.3 "Inter Tight",Inter,sans-serif;display:flex;justify-content:space-between;gap:8px}
+.day h3 small{font:500 13px Inter,sans-serif;color:var(--mute)}
+.row{display:grid;grid-template-columns:4.6em minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+.cols{font-size:13px;color:var(--mute);font-weight:600;padding:0 4px 4px}
+.slot{padding:6px 4px;border-radius:12px}
+.slot.tog{background:var(--lime)}
+.lab{font-size:14px;color:var(--mute)}
+.col{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chip{flex:1 1 0;min-height:44px;cursor:pointer;border-radius:10px;border:1.5px dashed var(--line);background:transparent;color:var(--mute);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chip.on{border-style:solid;color:#fff}
+.chip.on.p0{background:var(--him);border-color:var(--him)}
+.chip.on.p1{background:var(--her);border-color:var(--her)}
+.chip.pin{box-shadow:inset 0 0 0 2px rgba(255,255,255,.75)}
+.chip.ghost-pin{border-style:solid;border-color:var(--coral);color:var(--coral)}
+.chip{position:relative}
+.chip:not(.on){flex:0 0 40px;padding:0}
+.col.both .chip.on{flex:1 1 100%}
+.chip .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.chip .ic{position:absolute;top:3px;left:4px;display:flex;line-height:0}
+.chip .ic svg{width:11px;height:11px}
+@media(max-width:480px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row .lab{grid-column:1/-1;display:flex;gap:8px;align-items:baseline}.row.cols>span:first-child{display:none}.lab small{display:inline}.trip{margin-left:0}}
+.cars{display:flex;gap:2px;width:100%;min-height:18px}
+.cars svg{width:20px;height:16px}
+.trip{margin:4px 0 4px 4.6em;padding:6px 10px;border-radius:10px;background:var(--card);font-size:14px}
+.trip div{display:flex;gap:8px;align-items:flex-start}
+.trip div+div{margin-top:4px}
+.trip svg{flex:none;margin-top:3px}
+.trip em{font-style:normal;color:var(--mute);display:block;font-size:13px}
+.trip span{min-width:0}
+.trip .when{display:block;color:var(--mute);font-size:13px}
+.train{color:var(--coral)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--mute);margin:0 0 16px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block}
+#out{width:100%;min-height:200px;font:14px/1.4 ui-monospace,monospace;margin-top:12px;display:none;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:10px}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:no-preference){.chip{transition:background .15s,border-color .15s}}
+.period{display:grid;grid-template-columns:minmax(0,1fr);gap:12px 40px;margin-bottom:16px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.pleft{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end}
+@media(min-width:960px){.period{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:end}}
+.startl{min-width:170px}
+.pbtns{display:flex;gap:8px}
+.pbtns .btn{min-width:88px;font-variant-numeric:tabular-nums}
+.empty{border:1.5px dashed var(--line);border-radius:16px;padding:clamp(24px,5vw,56px);text-align:center;grid-column:1/-1}
+.empty h2{font:700 clamp(24px,3vw,32px)/1.1 "Inter Tight",Inter,sans-serif;margin:0 0 8px}
+.empty p{margin:0 auto 16px;color:var(--mute);max-width:46ch}
+.range{flex-basis:100%;margin:0;font-weight:600;font-family:"Inter Tight",Inter,sans-serif;font-size:18px}
+.work{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px 32px;padding:4px 16px 8px}
+.wh{margin-bottom:8px}
+.work table{width:100%;border-collapse:collapse;font-size:15px}
+.work th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:4px}
+.work td{padding:3px 4px}
+.work tr.sub select{min-height:40px}
+.work td:first-child{width:2.6em;font-weight:600}
+.work th:nth-child(2),.work th:nth-child(3){width:3.6em}
+.work input[type=checkbox]{width:22px;height:22px}
+input[type=time]{font-size:16px;min-height:40px;padding:0 6px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%}
+input:disabled{opacity:.4}
+.pad{padding:0 16px 16px}
+.dfoot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);align-items:start}
+.dfoot .hob{grid-column:1/-1;justify-self:start}
+.hob{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mute);font:600 14px Inter,sans-serif;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.hob[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.pfl{font-size:13px}
+.pfw{display:grid;gap:6px;align-content:start}
+.pfn{font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%}
+.why{grid-column:1/-1;margin:2px 0 0;font-size:14px;font-style:italic;color:var(--ink);overflow-wrap:anywhere}
+.pfl select{min-height:44px;font-size:16px}
+.day.hobby{border-color:var(--band)}
+.wk.hb{color:var(--ink);font-weight:600}
+.lab small{display:block;font-size:13px;color:var(--ink);font-weight:600}
+.lab small em{display:block;font-style:normal;font-weight:500;color:var(--coral)}
+.ratio{display:grid;gap:4px}
+.ratio>label{font-size:14px;color:var(--mute)}
+.rrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;font-size:14px;font-weight:600}
+#r_l{color:var(--him)}#r_r{color:var(--her);text-align:right}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--band)}
+.rtxt{margin:0;font-size:14px;color:var(--mute)}
+@media(max-width:560px){.work{padding:4px 10px 8px}.work td,.work th{padding:3px 2px}.work th{padding-right:8px}input[type=time]{padding:0 4px;min-width:0}input[type=time]::-webkit-calendar-picker-indicator{display:none}}
+@media(max-width:520px){.rrow{grid-template-columns:1fr 1fr}.rrow input{grid-column:1/-1;grid-row:2}}
+.wk{margin:-4px 0 8px;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.wk svg{flex:none}
+@media(max-width:480px){.trip{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <h1>Planr</h1>
+      <p>Pin where each of you has to be. Planr works out who drives, who rides along, who takes the train, and where the cars end up, so you spend as many half-days together as possible.</p>
+    </div>
+    <svg class="route" viewBox="0 0 320 130" aria-hidden="true">
+      <path d="M30 92 C110 20,200 120,290 40" fill="none" stroke="#0b5e50" stroke-width="22" stroke-linecap="round"/>
+      <path d="M30 92 C110 20,200 120,290 40" fill="none" stroke="#e6f5c8" stroke-width="2" stroke-dasharray="10 9"/>
+      <path d="M30 112 C120 70,200 140,290 62" fill="none" stroke="#ff6f59" stroke-width="3"/>
+      <path d="M30 112 C120 70,200 140,290 62" fill="none" stroke="#ff6f59" stroke-width="9" stroke-dasharray="1.5 7"/>
+      <g transform="translate(128 52) rotate(14)"><rect x="-17" y="-8" width="34" height="13" rx="4" fill="#78a8ff"/><path d="M-10-8l4-7h12l4 7z" fill="#78a8ff"/><path d="M-7-9l2.5-4.5h9L7-9z" fill="#cfe5ff"/><circle cx="-9" cy="6" r="4" fill="#06221c"/><circle cx="9" cy="6" r="4" fill="#06221c"/></g>
+      <g transform="translate(205 98) rotate(-12)"><rect x="-19" y="-11" width="38" height="18" rx="5" fill="#ff86bd"/><rect x="-14" y="-7" width="9" height="6" rx="1.5" fill="#00463c"/><rect x="-3" y="-7" width="9" height="6" rx="1.5" fill="#00463c"/><rect x="8" y="-7" width="7" height="6" rx="1.5" fill="#00463c"/></g>
+      <circle cx="30" cy="100" r="15" fill="#fff"/><circle cx="30" cy="100" r="6" fill="#00463c"/>
+      <circle cx="290" cy="50" r="15" fill="#fff"/><circle cx="290" cy="50" r="6" fill="#00463c"/>
+      <text id="rA" x="30" y="72" fill="#fff" font-size="17" font-weight="700" font-family="Inter Tight,Inter,sans-serif" text-anchor="middle">MD</text>
+      <text id="rB" x="290" y="96" fill="#fff" font-size="17" font-weight="700" font-family="Inter Tight,Inter,sans-serif" text-anchor="middle">SDL</text>
+    </svg>
+    <div class="figs" id="figs"></div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <section class="period" aria-label="Period">
+      <div class="pleft">
+      <label class="startl">First day<input type="date" id="start"></label>
+      <div class="pbtns" role="group" aria-label="Number of days"><button class="btn" id="minus" type="button">−1 day</button><button class="btn" id="plus" type="button">+1 day</button></div>
+      <p class="range" id="range"></p>
+      </div>
+      <div class="ratio">
+        <label for="ratio" id="l_ratio">Where you stay together</label>
+        <div class="rrow"><span id="r_l"></span><input type="range" id="ratio" min="0" max="100" step="10"><span id="r_r"></span></div>
+        <p class="rtxt" id="ratioTxt"></p>
+      </div>
+    </section>
+
+    <div class="bar">
+      <button class="btn" id="undo" type="button">Undo</button>
+      <button class="btn" id="clear" type="button">Clear pins, wishes and hobby days</button>
+      <button class="btn main" id="share-btn" type="button">Share link</button>
+      <button class="btn" id="copy" type="button">Copy plan as text</button>
+      <button class="btn" id="reset" type="button">Reset everything</button>
+    </div>
+    <p class="note" id="sample">The work schedules are examples. Change them under Work schedules.</p>
+    <p class="note" id="sharemsg" hidden></p>
+    <textarea id="out" readonly aria-label="Plan as text"></textarea>
+
+    <details class="set" id="workbox">
+      <summary>Work schedules: where each of you works, and when you start and leave</summary>
+      <div class="work" id="work"></div>
+      <p class="how pad">On an office day, that person is at their workplace during work hours, and trips are timed so they arrive on time. On a remote day they can be in either place, but trips still wait until work is over. Trips are timed around work: in the morning you leave early enough to start on time, and later you leave once work ends. Saturdays can be set to every week, or to even or odd calendar weeks only. To take a single day off, tap that day's name.</p>
+    </details>
+
+    <details class="set" id="setbox">
+      <summary>Settings: names, places, starting point, travel times and costs</summary>
+      <div class="grid">
+        <h4>People and places</h4>
+        <label>Man’s name<input type="text" id="n0" maxlength="14"></label>
+        <label>Woman’s name<input type="text" id="n1" maxlength="14"></label>
+        <label>Place A<input type="text" id="pl0" maxlength="10"></label>
+        <label>Place B<input type="text" id="pl1" maxlength="10"></label>
+        <h4>The night before the first day</h4>
+        <label><span id="l_ip0">He is in</span><select id="ip0" class="plsel"></select></label>
+        <label><span id="l_ip1">She is in</span><select id="ip1" class="plsel"></select></label>
+        <label>His car is in<select id="ic0" class="plsel"></select></label>
+        <label>Her car is in<select id="ic1" class="plsel"></select></label>
+        <h4>Travel</h4>
+        <label>Car, door to door (min)<input type="number" id="carMin" min="1" step="5"></label>
+        <label>Train, door to door (min)<input type="number" id="trainMin" min="1" step="5"></label>
+        <label>Fuel per car trip (€)<input type="number" id="fuel" min="0" step="0.5"></label>
+        <label><span id="l_t0">His train ticket (€, 0 = D-Ticket)</span><input type="number" id="t0" min="0" step="0.5"></label>
+        <label><span id="l_t1">Her train ticket (€)</span><input type="number" id="t1" min="0" step="0.5"></label>
+        <label class="chk"><input type="checkbox" id="share"> Either of you may drive either car</label>
+        <h4>What matters to you</h4>
+        <label>Together in the morning (points)<input type="number" id="tm" min="0" step="10"></label>
+        <label>Together during the day (points)<input type="number" id="td" min="0" step="10"></label>
+        <label>Together in the evening and night (points)<input type="number" id="te" min="0" step="10"></label>
+        <label>Each € spent costs (points)<input type="number" id="eur" min="0" step="0.5"></label>
+        <label>Extra hassle per train ride (points)<input type="number" id="flex" min="0" step="5"></label>
+        <label>Penalty for driving separately the same way (points)<input type="number" id="solo" min="0" step="5"></label>
+        <label>Stay balance strength (points per night off target)<input type="number" id="bal" min="0" step="10"></label>
+        <p class="how">How it plans: every morning, day and evening you spend in the same place earns points. Every trip costs one point per minute per traveller, plus its euros times the € weight, plus the train hassle. Planr checks every combination of where you both are and where both cars are, then picks the plan with the best total that meets your wishes, office hours and hobby days. Trips overnight are only used when nothing else works. Each night away from the stay balance you chose costs the balance strength. His and her place are the places where each of you works. Default times and prices are rough estimates for MD to SDL; replace them with your own.</p>
+      </div>
+    </details>
+
+    <div class="legend" id="legend"></div>
+    <div class="days" id="days-out"></div>
+  </div>
+</main>
+<footer class="band"><div class="wrap">Tap a name to pin that person to a place for that morning, day or evening; tap again to unpin. Pins come first. Below each day you can wish where to be together that morning or evening, or make it a hobby day (each of you at home that evening). Wishes come first, but on an office day the plan still gets you to work on time. A hobby evening applies when there is no evening wish. The web address always contains the current plan, so sending the link shares exactly this plan.</div></footer>
+
+<script>
+{
+const KEY='planr.v1',MAXD=14;
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pdate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=pdate(s);d.setDate(d.getDate()+n);return ymd(d)};
+const isDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s);
+const isTime=s=>typeof s==='string'&&/^\d\d:\d\d$/.test(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const mkWork=(home,n,s,e)=>({home,wk:WD.map((_,i)=>[i<n?1:0,s,e,0,0])});
+
+function defaults(){
+  return{v:2,names:['He','She'],places:['MD','SDL'],start:null,startSet:false,days:14,init:{p:[0,1],c:[0,1]},pins:{},pin3:{},note:{},sample:true,
+    work:[mkWork(0,5,'08:00','16:30'),mkWork(1,4,'07:30','16:00')],
+    cfg:{carMin:50,trainMin:80,fuel:7.5,ticket:[0,13],flex:20,eur:3,tm:60,td:60,te:200,solo:40,share:true,ratio:50,bal:80,pref:100},dopt:{}};
+}
+function fromV1(o){ // old format; its pins are no longer used
+  const d=defaults(),T={...d,...o,v:2,sample:false,startSet:isDate(o.start),pins:{},cfg:{...d.cfg,...o.cfg},init:{...d.init,...o.init},work:[mkWork(0,0,'08:00','16:30'),mkWork(1,0,'08:00','16:00')]};
+  return T;
+}
+function load(){
+  const def=defaults();
+  try{const s=JSON.parse(localStorage.getItem(KEY));
+    if(s&&s.v===2)return{...def,...s,dopt:s.dopt||{},note:s.note&&typeof s.note==='object'?s.note:{},pin3:s.pin3||{},start:s.startSet&&isDate(s.start)?s.start:null,cfg:{...def.cfg,...s.cfg},init:{...def.init,...s.init}};
+    if(s&&s.v===1)return fromV1(s)}catch(e){}
+  return def;
+}
+let S=load(),hist=[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const snap=()=>{hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();$('undo').disabled=false};
+
+/* ---------- days, schedules, pins ---------- */
+const dateOf=d=>addD(S.start,d);
+const wdOf=d=>(pdate(dateOf(d)).getDay()+6)%7;
+// wk row: [works, start, leave, remote, weeks]; weeks: 0 every, 1 even ISO weeks, 2 odd ISO weeks
+// remote work counts as work (trips timed around it) but pins no place
+const isoWeek=s=>{const d=pdate(s);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const j=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-j)/864e5-3+(j.getDay()+6)%7)/7)};
+const weekOf=d=>isoWeek(dateOf(d));
+const wrow=(p,d)=>S.work[p].wk[wdOf(d)];
+const works=(p,d)=>{const w=wrow(p,d);return!!w[0]&&(!w[4]||(weekOf(d)%2===0)===(w[4]===1))};
+// slots per day: k 0 morning (wake up, breakfast), 1 day (work hours), 2 evening (and night)
+const sched=(p,d,k)=>k===1&&works(p,d)&&!wrow(p,d)[3]?S.work[p].home:-1;
+
+// day options: {date: 3 chars} hobby '0'/'1', morning pref, evening pref: '.' none, '0' his place, '1' her place
+const dopt=d=>(S.dopt[dateOf(d)]||'0..');
+const hobby=d=>dopt(d)[0]==='1';
+const prefOf=(d,k)=>{if(k===1)return-1;const c=dopt(d)[k?2:1];return c==='.'?-1:+c};
+function setOpt(d,i,c){const a=dopt(d).split('');a[i]=c;const s=a.join('');if(s==='0..')delete S.dopt[dateOf(d)];else S.dopt[dateOf(d)]=s}
+// where a person must be: wish (morning/evening, both at the chosen person's home) > office (day) > hobby evening (own home); -1 = free
+// wishes and office hours sit in different slots, so a morning wish never stops anyone getting to work on time
+// reasons for wishes: {date: [morning, evening]}
+const noteOf=(d,i)=>((S.note[dateOf(d)]||[])[i]||'');
+function setNote(d,i,v){const a=[...(S.note[dateOf(d)]||['',''])];a[i]=String(v).slice(0,80);if(!a[0]&&!a[1])delete S.note[dateOf(d)];else S.note[dateOf(d)]=a}
+// pins: {date: 6 chars} at index p*3+k; '.' none, '0'/'1' place
+const pinOf=(p,d,k)=>{const c=(S.pin3[dateOf(d)]||'......')[p*3+k];return c==='.'?-1:+c};
+function setPin(p,d,k,v){const a=(S.pin3[dateOf(d)]||'......').split('');a[p*3+k]=v<0?'.':String(v);const s=a.join('');if(s==='......')delete S.pin3[dateOf(d)];else S.pin3[dateOf(d)]=s}
+// order: pin > wish > office hours > hobby evening
+const why=(p,d,k)=>{if(pinOf(p,d,k)>=0)return'pin';if(prefOf(d,k)>=0)return'wish';if(sched(p,d,k)>=0)return'work';if(k===2&&hobby(d))return'hobby';return''};
+const eff=(p,d,k)=>{const w=why(p,d,k);return w==='pin'?pinOf(p,d,k):w==='work'?S.work[p].home:w==='wish'?S.work[prefOf(d,k)].home:w==='hobby'?S.work[p].home:-1};
+// at work: remote, or at the workplace during the day (a pin elsewhere means not working)
+const worksOn=(p,d)=>works(p,d)&&(!!wrow(p,d)[3]||eff(p,d,1)===S.work[p].home);
+const tmin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const tfmt=m=>{m=((m%1440)+1440)%1440;return`${pad(Math.floor(m/60))}:${pad(m%60)}`};
+
+/* ---------- solver ---------- */
+// state bits: he loc | she loc<<1 | his car<<2 | her car<<3  (0 = place A, 1 = place B)
+function move(st,a,b,cfg){
+  const pl=[st&1,st>>1&1],cl=[st>>2&1,st>>3&1],ch=[a,b],users=[[],[]],train=[];
+  for(let p=0;p<2;p++){const x=ch[p];if(x===1)train.push(p);else if(x>=2){const c=x-2;if(cl[c]!==pl[p])return null;users[c].push(p)}}
+  if(!cfg.share)for(let c=0;c<2;c++)if(users[c].length&&!users[c].includes(c))return null;
+  const np=pl.map((l,p)=>ch[p]?1-l:l),nc=cl.map((l,c)=>users[c].length?1-l:l);
+  let eur=0,min=0,cost=0;const legs=[];
+  for(let c=0;c<2;c++){const u=users[c];if(!u.length)continue;
+    eur+=cfg.fuel;min+=cfg.carMin*u.length;
+    if(!u.includes(c))cost+=3;
+    legs.push({m:'car',c,who:u,d:u.includes(c)?c:u[0],from:pl[u[0]],min:cfg.carMin,eur:cfg.fuel})}
+  const sameTrain=train.length===2&&pl[0]===pl[1];
+  const tgroups=sameTrain?[train]:train.map(p=>[p]);
+  for(const g of tgroups){const e=g.reduce((s,p)=>s+cfg.ticket[p],0);eur+=e;min+=cfg.trainMin*g.length;cost+=cfg.flex*g.length;
+    legs.push({m:'train',who:g,from:pl[g[0]],min:cfg.trainMin,eur:e})}
+  cost+=min+eur*cfg.eur;
+  const sameVeh=(a>=2&&a===b)||(a===1&&b===1);
+  if(a&&b&&pl[0]===pl[1]&&!sameVeh)cost+=cfg.solo;
+  return{ns:np[0]|np[1]<<1|nc[0]<<2|nc[1]<<3,cost,eur,min,legs};
+}
+function solve(){
+  const cfg=S.cfg,N=S.days*3,moves=[],NIGHT=400;
+  const pins=[0,1].map(p=>Array.from({length:N},(_,s)=>eff(p,Math.floor(s/3),s%3)));
+  for(let st=0;st<16;st++){const best=new Map();
+    for(let a=0;a<4;a++)for(let b=0;b<4;b++){const m=move(st,a,b,cfg);if(!m)continue;const o=best.get(m.ns);if(!o||m.cost<o.cost-1e-9)best.set(m.ns,m)}
+    moves.push([...best.values()])}
+  const init=S.init.p[0]|S.init.p[1]<<1|S.init.c[0]<<2|S.init.c[1]<<3;
+  // full state = st + 16*(hn*D1+gn): hn/gn = evenings together at his/her home so far
+  const D1=S.days+1,SZ=16*D1*D1,hh=S.work[0].home,gh=S.work[1].home,r=Math.min(100,Math.max(0,cfg.ratio))/100;
+  let best=new Float64Array(SZ).fill(Infinity);best[init]=0;const back=[];
+  for(let s=0;s<N;s++){
+    const nb=new Float64Array(SZ).fill(Infinity),prev=new Int32Array(SZ).fill(-1),mv=new Array(SZ),eve=s%3===2,night=s%3===0,tog=[cfg.tm,cfg.td??60,cfg.te][s%3];
+    for(let i=0;i<SZ;i++){if(best[i]===Infinity)continue;const st=i&15,cnt=i>>4,hn=Math.floor(cnt/D1),gn=cnt%D1;
+      for(const m of moves[st]){const ns=m.ns,a=ns&1,b=ns>>1&1;
+        if(pins[0][s]>=0&&pins[0][s]!==a)continue;
+        if(pins[1][s]>=0&&pins[1][s]!==b)continue;
+        let h2=hn,g2=gn;if(eve&&a===b){if(a===hh)h2++;else if(a===gh)g2++}
+        const j=ns+16*(h2*D1+g2),c=best[i]+m.cost+(night&&m.legs.length?NIGHT:0)-(a===b?tog:0);
+        if(c<nb[j]-1e-9){nb[j]=c;prev[j]=i;mv[j]=m}}}
+    back.push([prev,mv]);best=nb}
+  let end=-1,bc=Infinity;
+  for(let i=0;i<SZ;i++){if(best[i]===Infinity)continue;const cnt=i>>4,hn=Math.floor(cnt/D1),gn=cnt%D1;
+    const c=best[i]+cfg.bal*Math.abs(gn-r*(hn+gn));if(c<bc-1e-9){bc=c;end=i}}
+  const out=Array(N);let cur=end;
+  for(let s=N-1;s>=0;s--){const[prev,mv]=back[s],m=mv[cur];out[s]={st:cur&15,legs:m.legs,eur:m.eur};cur=prev[cur]}
+  return out;
+}
+// when a leg happens: into the day slot = arrive by work start; into the evening = leave when work ends
+function legTime(L,d,k){
+  const ws=k?L.who.filter(p=>worksOn(p,d)).map(p=>S.work[p].wk[wdOf(d)]):[];
+  if(!ws.length)return null;
+  if(k===1){const arr=Math.min(...ws.map(w=>tmin(w[1])));return{dep:arr-L.min,arr,txt:`leave ${tfmt(arr-L.min)}, at work ${tfmt(arr)}`}}
+  const dep=Math.max(...ws.map(w=>tmin(w[2])));return{dep,arr:dep+L.min,txt:`leave work ${tfmt(dep)}, arrive ${tfmt(dep+L.min)}`};
+}
+
+/* ---------- rendering ---------- */
+const car=c=>`<svg viewBox="0 0 24 18" width="20" height="16" aria-hidden="true"><path fill="var(--${c?'her':'him'})" d="M3 9l2-5a2 2 0 0 1 1.9-1.3h10.2A2 2 0 0 1 19 4l2 5h.5a1.5 1.5 0 0 1 1.5 1.5V14h-2.2a2.5 2.5 0 0 0-4.6 0H7.8a2.5 2.5 0 0 0-4.6 0H1v-3.5A1.5 1.5 0 0 1 2.5 9zM6 8.5h12l-1.4-3.6H7.4z"/><circle cx="5.5" cy="14.5" r="2" fill="var(--ink)"/><circle cx="18.5" cy="14.5" r="2" fill="var(--ink)"/></svg>`;
+const trainI=`<svg class="train" viewBox="0 0 20 22" width="18" height="18" aria-hidden="true"><rect x="3" y="1" width="14" height="15" rx="3" fill="currentColor"/><rect x="5.5" y="4" width="9" height="5" rx="1" fill="var(--bg)"/><circle cx="7" cy="12.5" r="1.3" fill="var(--bg)"/><circle cx="13" cy="12.5" r="1.3" fill="var(--bg)"/><path d="M6 17l-3 4M14 17l3 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const lock=`<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="2.5" y="7" width="11" height="8" rx="2" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
+const bag=`<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2 15V2.5A1.5 1.5 0 0 1 3.5 1h6A1.5 1.5 0 0 1 11 2.5V6h1.5A1.5 1.5 0 0 1 14 7.5V15zM4 3.5h2v2H4zm3 0h2v2H7zM4 7h2v2H4zm3 0h2v2H7zm-3 3.5h2v2H4zm3 0h2v2H7zm4.5-2.5h1v1.5h-1zm0 3h1V12h-1zM5 15v-1.5h3V15z"/></svg>`;
+const home=`<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.5 1 7.5h2V14h3.8v-4h2.4v4H13V7.5h2z" fill="currentColor"/></svg>`;
+const N=p=>esc(S.names[p]),P=l=>esc(S.places[l]),poss=c=>c?'her car':'his car';
+const eu=v=>'€'+(Math.round(v*100)/100).toLocaleString('en-GB',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
+const SL=['Morning','Day','Evening'];
+const dayName=d=>pdate(dateOf(d)).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+
+function legText(L,d,k){
+  const r=`${P(L.from)} → ${P(1-L.from)}`,t=legTime(L,d,k),when=t?`${t.txt} · `:'';
+  if(L.m==='car'){
+    const w=L.who.length===2?`Together in ${poss(L.c)}, ${N(L.d)} drives`:`${N(L.who[0])} drives ${poss(L.c)}`;
+    return`<div>${car(L.c)}<span>${w}, ${r} <em>${when}${L.min} min · ${eu(L.eur)} fuel</em></span></div>`}
+  const w=L.who.length===2?'Together by train':`${N(L.who[0])} takes the train`;
+  return`<div>${trainI}<span>${w}, ${r} <em>${when}${L.min} min · ${L.eur?eu(L.eur):'ticket covered'}</em></span></div>`;
+}
+function render(){
+  const rv=+S.cfg.ratio,hp=S.work[0].home,gp=S.work[1].home;
+  $('r_l').textContent=`${S.names[0]}’s place (${S.places[hp]})`;$('r_r').textContent=`${S.names[1]}’s place (${S.places[gp]})`;
+  $('ratioTxt').textContent=hp===gp?'You both work in the same place, so this has no effect.':rv===50?'Aim: half the nights at each place':`Aim: ${100-rv}% of nights at ${S.names[0]}’s place, ${rv}% at ${S.names[1]}’s`;
+  $('sample').style.display=S.sample?'':'none';
+  $('rA').textContent=S.places[0];$('rB').textContent=S.places[1];
+  if(!S.start){
+    $('figs').innerHTML='';$('legend').innerHTML='';$('range').textContent='No dates chosen yet';
+    $('days-out').innerHTML=`<div class="empty"><h2>When does your plan start?</h2><p>Pick the first day. The plan starts with 14 days; use −1 day and +1 day to change that.</p><button class="btn main" id="pick" type="button">Pick the first day</button></div>`;
+    fillForm();save();render.plan=null;return}
+  const plan=solve();
+  let tog=0,drives=0,trains=0,eur=0,togEve=0,nh=0,ng=0;
+  plan.forEach((x,s)=>{const a=x.st&1,b=x.st>>1&1;if(a===b){tog++;if(s%3===2){togEve++;if(a===S.work[0].home)nh++;else if(a===S.work[1].home)ng++}}eur+=x.eur;
+    x.legs.forEach(L=>L.m==='car'?drives++:trains+=L.who.length)});
+  $('figs').innerHTML=[
+    [`${tog} of ${plan.length}`,'mornings, days and evenings together'],
+    [`${togEve} of ${S.days}`,'evenings together'],
+    [`${nh} · ${ng}`,`nights in ${P(S.work[0].home)} · ${P(S.work[1].home)}`],
+    [drives,'car trips'],[trains,'train rides'],[eu(eur),'fuel and tickets']
+  ].map(([b,t])=>`<div class="fig"><b>${b}</b><span>${t}</span></div>`).join('');
+  $('legend').innerHTML=`<span><i class="sw" style="background:var(--him)"></i>${N(0)}</span><span><i class="sw" style="background:var(--her)"></i>${N(1)}</span><span><i class="sw" style="background:var(--lime);border:1px solid var(--line)"></i>Together</span><span>${lock} Pinned</span><span>${bag} At work</span><span>${home} Wish or hobby evening</span><span>${car(0)}${car(1)} Where the cars are</span>`;
+  let h='';
+  for(let d=0;d<S.days;d++){
+    const wk=[0,1].map(p=>{const w=S.work[p].wk[wdOf(d)];
+      if(worksOn(p,d))return`${N(p)} ${w[1]}–${w[2]}${w[3]?' remote':''}`;
+      return''}).filter(Boolean).join(' · ');
+    const hb=hobby(d);
+    h+=`<article class="day${hb?' hobby':''}"><h3>${esc(dayName(d))}<small>Week ${weekOf(d)} · Day ${d+1}</small></h3>${hb?`<p class="wk hb">${home}Hobby day: each of you spends the evening at home</p>`:''}${wk?`<p class="wk">${bag}${wk}</p>`:''}<div class="row cols"><span></span><span>${P(0)}</span><span>${P(1)}</span></div>`;
+    for(const k of[0,1,2]){const s=3*d+k,x=plan[s],loc=[x.st&1,x.st>>1&1],cl=[x.st>>2&1,x.st>>3&1];
+      if(x.legs.length){const work=x.legs.some(L=>legTime(L,d,k));
+        h+=`<div class="trip"><span class="when">${[d?'Overnight / early morning':'Early morning',work?'Before work':'In the morning',work?'After work':'In the afternoon'][k]}</span>${x.legs.map(L=>legText(L,d,k)).join('')}</div>`}
+      const pf=prefOf(d,k),fx=pf>=0?(pf?'at hers':'at his'):k===2&&hb?'at home':'';
+      h+=`<div class="row slot${loc[0]===loc[1]?' tog':''}"><span class="lab">${SL[k]}${fx?`<small class="pf">${fx}</small>`:''}</span>`;
+      for(const l of[0,1]){h+=`<div class="col${loc[0]===l&&loc[1]===l?' both':''}">`;
+        for(const p of[0,1]){const on=loc[p]===l,w=why(p,d,k),fix=w&&eff(p,d,k)===l;
+          const pn=w==='pin'&&fix;
+          h+=`<button type="button" class="chip p${p}${on?' on':''}${fix?' pin':''}" data-p="${p}" data-d="${d}" data-k="${k}" data-l="${l}" aria-pressed="${pn}" aria-label="${N(p)}, ${P(l)}${pn?', pinned':''}" title="${pn?`Unpin ${N(p)}`:`Pin ${N(p)} to ${P(l)}`}${w&&w!=='pin'&&fix?(w==='work'?' (at work)':' (wish or hobby evening)'):''}">${fix?`<i class="ic">${w==='pin'?lock:w==='work'?bag:home}</i>`:''}<span class="nm">${on?N(p):esc([...S.names[p]][0]||'?')}</span></button>`}
+        h+=`<div class="cars">${[0,1].filter(c=>cl[c]===l).map(car).join('')}</div></div>`}
+      const why_=pf>=0&&k!==1?noteOf(d,k?1:0):'';
+      h+=`${why_?`<p class="why">${esc(why_)}</p>`:''}</div>`}
+    const po=k=>`<option value=".">no preference</option><option value="0">at his (${P(S.work[0].home)})</option><option value="1">at hers (${P(S.work[1].home)})</option>`;
+    h+=`<div class="dfoot"><button type="button" class="hob" data-d="${d}" aria-pressed="${hb}">${home}Hobby day (evening at home)</button>${[0,1].map(k=>`<div class="pfw"><label class="pfl">${k?'Evening':'Morning'} together<select class="pfs" data-d="${d}" data-k="${k}">${po(k)}</select></label>${dopt(d)[1+k]!=='.'?`<input type="text" class="pfn" data-d="${d}" data-k="${k}" maxlength="80" placeholder="Why? (optional)" aria-label="Why ${k?'evening':'morning'} together">`:''}</div>`).join('')}</div>`;
+    h+='</article>'}
+  $('days-out').innerHTML=h;
+  for(const el of document.querySelectorAll('.pfs'))el.value=dopt(+el.dataset.d)[1+ +el.dataset.k];
+  for(const el of document.querySelectorAll('.pfn'))el.value=noteOf(+el.dataset.d,+el.dataset.k);
+  $('range').textContent=`${dayName(0)} – ${dayName(S.days-1)} · ${S.days} day${S.days>1?'s':''}${S.days>=MAXD?' (the most)':''}`;
+  fillForm();save();
+  render.plan=plan;
+}
+
+/* ---------- forms ---------- */
+const F={
+  n0:[()=>S.names[0],v=>S.names[0]=v.trim()||'He'],n1:[()=>S.names[1],v=>S.names[1]=v.trim()||'She'],
+  pl0:[()=>S.places[0],v=>S.places[0]=v.trim()||'MD'],pl1:[()=>S.places[1],v=>S.places[1]=v.trim()||'SDL'],
+  start:[()=>S.start||'',v=>{if(isDate(v)){S.start=v;S.startSet=true}}],
+  ip0:[()=>S.init.p[0],v=>S.init.p[0]=+v],ip1:[()=>S.init.p[1],v=>S.init.p[1]=+v],
+  ic0:[()=>S.init.c[0],v=>S.init.c[0]=+v],ic1:[()=>S.init.c[1],v=>S.init.c[1]=+v],
+  t0:[()=>S.cfg.ticket[0],v=>S.cfg.ticket[0]=Math.max(0,+v||0)],t1:[()=>S.cfg.ticket[1],v=>S.cfg.ticket[1]=Math.max(0,+v||0)],
+  share:[()=>S.cfg.share,v=>S.cfg.share=v],
+  wh0:[()=>S.work[0].home,v=>S.work[0].home=+v],wh1:[()=>S.work[1].home,v=>S.work[1].home=+v]
+};
+for(const k of['carMin','trainMin','fuel','flex','eur','tm','td','te','solo','ratio','bal'])F[k]=[()=>S.cfg[k],v=>S.cfg[k]=Math.max(0,+v||0)];
+for(const p of[0,1])WD.forEach((_,i)=>{
+  F[`w${p}${i}on`]=[()=>!!S.work[p].wk[i][0],v=>S.work[p].wk[i][0]=v?1:0];
+  F[`w${p}${i}s`]=[()=>S.work[p].wk[i][1],v=>{if(isTime(v))S.work[p].wk[i][1]=v}];
+  F[`w${p}${i}e`]=[()=>S.work[p].wk[i][2],v=>{if(isTime(v))S.work[p].wk[i][2]=v}];
+  F[`w${p}${i}r`]=[()=>!!S.work[p].wk[i][3],v=>S.work[p].wk[i][3]=v?1:0]});
+for(const p of[0,1])F[`w${p}5wk`]=[()=>S.work[p].wk[5][4]||0,v=>S.work[p].wk[5][4]=+v];
+$('work').innerHTML=[0,1].map(p=>`<div class="wp"><label class="wh"><span id="l_wh${p}"></span><select id="wh${p}" class="plsel"></select></label>
+  <table><thead><tr><th>Day</th><th>Works</th><th>Remote</th><th>Starts</th><th>Leaves</th></tr></thead><tbody>${WD.map((w,i)=>`<tr><td>${w}</td>
+  <td><input type="checkbox" id="w${p}${i}on" aria-label="Works on ${w}"></td><td><input type="checkbox" id="w${p}${i}r" aria-label="Remote on ${w}"></td>
+  <td><input type="time" id="w${p}${i}s" aria-label="${w} start"></td><td><input type="time" id="w${p}${i}e" aria-label="${w} leave"></td></tr>${i===5?`<tr class="sub"><td></td><td colspan="4"><select id="w${p}5wk" aria-label="Which Saturdays"><option value="0">Every Saturday</option><option value="1">Saturdays in even weeks</option><option value="2">Saturdays in odd weeks</option></select></td></tr>`:''}`).join('')}</tbody></table></div>`).join('');
+function fillForm(){
+  for(const el of document.querySelectorAll('.plsel')){const v=el.value;el.innerHTML=`<option value="0">${P(0)}</option><option value="1">${P(1)}</option>`;el.value=v}
+  $('l_ip0').textContent=`${S.names[0]} is in`;$('l_ip1').textContent=`${S.names[1]} is in`;
+  $('l_t0').textContent=`${S.names[0]}’s train ticket (€, 0 = D-Ticket)`;$('l_t1').textContent=`${S.names[1]}’s train ticket (€)`;
+  $('l_wh0').textContent=`${S.names[0]} works in`;$('l_wh1').textContent=`${S.names[1]} works in`;
+  $('minus').disabled=!S.start||S.days<=1;$('plus').disabled=!S.start||S.days>=MAXD;
+  for(const[k,[g]]of Object.entries(F)){const el=$(k);if(el===document.activeElement&&(el.type==='text'||el.type==='number'))continue;
+    if(el.type==='checkbox')el.checked=g();else el.value=g();
+    if(/^w\d\d(s|e|r|wk)$/.test(k))el.disabled=!S.work[+k[1]].wk[+k[2]][0]}
+}
+const main=document.querySelector('main');
+main.addEventListener('focusin',e=>{if(F[e.target.id])snap()});
+main.addEventListener('input',e=>{const f=F[e.target.id];if(!f)return;if(/^w/.test(e.target.id))S.sample=false;f[1](e.target.type==='checkbox'?e.target.checked:e.target.value);render()});
+
+/* ---------- actions ---------- */
+$('days-out').addEventListener('click',e=>{const b=e.target.closest('.hob');if(!b)return;const d=+b.dataset.d;snap();setOpt(d,0,hobby(d)?'0':'1');render();
+  const again=document.querySelector(`.hob[data-d="${d}"]`);if(again)again.focus()});
+$('days-out').addEventListener('change',e=>{const s=e.target.closest('.pfs');if(!s)return;snap();const d=+s.dataset.d,k=+s.dataset.k;setOpt(d,1+k,s.value);if(s.value==='.')setNote(d,k,'');render();
+  if(s.value!=='.'){const n=document.querySelector(`.pfn[data-d="${d}"][data-k="${k}"]`);if(n){autoFocus=true;n.focus()}}});
+// typing a reason: save as you type, redraw the card text when leaving the field
+let autoFocus=false;
+$('days-out').addEventListener('focusin',e=>{if(!e.target.closest('.pfn'))return;if(autoFocus){autoFocus=false;return}snap()});
+$('days-out').addEventListener('input',e=>{const n=e.target.closest('.pfn');if(!n)return;setNote(+n.dataset.d,+n.dataset.k,n.value);save()});
+$('days-out').addEventListener('change',e=>{if(e.target.closest('.pfn'))render()});
+$('days-out').addEventListener('click',e=>{if(e.target.id!=='pick')return;const s=$('start');s.focus();try{s.showPicker()}catch(x){}});
+$('days-out').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
+  const p=+b.dataset.p,d=+b.dataset.d,k=+b.dataset.k,l=+b.dataset.l;snap();
+  setPin(p,d,k,pinOf(p,d,k)===l?-1:l);render();
+  const again=document.querySelector(`.chip[data-p="${p}"][data-d="${d}"][data-k="${k}"][data-l="${l}"]`);if(again)again.focus()});
+$('minus').onclick=()=>{if(S.days>1){snap();S.days--;render()}};
+$('plus').onclick=()=>{if(S.days<MAXD){snap();S.days++;render()}};
+$('undo').disabled=true;
+$('undo').onclick=()=>{const h=hist.pop();if(h){S=JSON.parse(h);render()}$('undo').disabled=!hist.length};
+$('clear').onclick=()=>{snap();for(let d=0;d<S.days&&S.start;d++){delete S.dopt[dateOf(d)];delete S.pin3[dateOf(d)];delete S.note[dateOf(d)]}render()};
+let armed=0;
+$('reset').onclick=()=>{const b=$('reset');if(!armed){armed=1;b.textContent='Tap again to reset';setTimeout(()=>{armed=0;b.textContent='Reset everything'},3000);return}
+  armed=0;b.textContent='Reset everything';snap();S=defaults();render()};
+function planText(){
+  const plan=render.plan,lines=[`Plan ${S.places[0]} ⇄ ${S.places[1]}`];
+  if(!plan)return lines[0]+'\n\nNo dates chosen yet.';
+  const nm=p=>S.names[p],pl=l=>S.places[l];
+  for(let d=0;d<S.days;d++){lines.push('',dayName(d)+(hobby(d)?' (hobby day)':''));
+    for(const k of[0,1,2]){const x=plan[3*d+k],a=x.st&1,b=x.st>>1&1;
+      for(const L of x.legs){const r=`${pl(L.from)} → ${pl(1-L.from)}`,t=legTime(L,d,k);
+        lines.push(`  ${t?`${tfmt(t.dep)}–${tfmt(t.arr)}`:['Early','Morning','Afternoon'][k]}: `+(L.m==='car'?(L.who.length===2?`together in ${poss(L.c)} (${nm(L.d)} drives)`:`${nm(L.who[0])} drives ${poss(L.c)}`):(L.who.length===2?'together by train':`${nm(L.who[0])} by train`))+`, ${r}`)}
+      const rs=k!==1&&prefOf(d,k)>=0?noteOf(d,k?1:0):'';
+      lines.push(`  ${SL[k]}: `+(a===b?`together in ${pl(a)}`:`${nm(0)} in ${pl(a)}, ${nm(1)} in ${pl(b)}`)+(rs?` (${rs})`:''))}}
+  return lines.join('\n');
+}
+$('copy').onclick=async()=>{const t=planText(),b=$('copy');
+  try{await navigator.clipboard.writeText(t);b.textContent='Copied';setTimeout(()=>b.textContent='Copy plan as text',1800)}
+  catch(e){const o=$('out');o.value=t;o.style.display='block';o.select()}};
+
+/* ---------- share via URL hash ---------- */
+// token = 'z' (deflated) or 'j' (plain) + base64 using only letters, digits and '-' ('+' -> '-0', '/' -> '-1')
+const toB=u8=>{let s='';for(const x of u8)s+=String.fromCharCode(x);return btoa(s).replace(/=+$/,'').replace(/[+/]/g,c=>c==='+'?'-0':'-1')};
+const fromB=t=>Uint8Array.from(atob(t.replace(/-([01])/g,(m,d)=>d==='0'?'+':'/')),c=>c.charCodeAt(0));
+const pipe=async(u8,T)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer());
+async function pack(){
+  const pins=!S.start?'':Array.from({length:S.days},(_,d)=>S.pin3[dateOf(d)]||'......').join('');
+  const opts=!S.start?'':Array.from({length:S.days},(_,d)=>dopt(d)).join('');
+  const o=[3,S.names,S.places,S.start,S.days,[...S.init.p,...S.init.c],pins,S.cfg,S.work.map(w=>[w.home,w.wk]),opts,!S.start?[]:Array.from({length:S.days},(_,d)=>[noteOf(d,0),noteOf(d,1)])];
+  const raw=new TextEncoder().encode(JSON.stringify(o));
+  try{return'z'+toB(await pipe(raw,CompressionStream))}catch(e){return'j'+toB(raw)}
+}
+async function unpack(t){
+  let u8=fromB(t.slice(1));if(t[0]==='z')u8=await pipe(u8,DecompressionStream);else if(t[0]!=='j')throw 0;
+  const o=JSON.parse(new TextDecoder().decode(u8));if(!Array.isArray(o)||![1,2,3].includes(o[0]))throw 0;
+  const d=defaults(),str=(v,n,f)=>typeof v==='string'&&v.trim()?v.slice(0,n):f,bit=v=>v===1?1:0,num=(v,f)=>Number.isFinite(v)&&v>=0?v:f;
+  const[ver,nm,pl,start,days,init,pins,cfg,work,opts,notes]=o,c=cfg||{};
+  const T={v:2,sample:false,pins:{},pin3:{},dopt:{},note:{},
+    names:[str(nm?.[0],14,'He'),str(nm?.[1],14,'She')],places:[str(pl?.[0],10,'MD'),str(pl?.[1],10,'SDL')],
+    start:isDate(start)?start:null,startSet:isDate(start),days:Math.min(MAXD,Math.max(1,parseInt(days)||14)),
+    init:{p:[bit(init?.[0]),bit(init?.[1])],c:[bit(init?.[2]),bit(init?.[3])]},
+    cfg:{...Object.fromEntries(['carMin','trainMin','fuel','flex','eur','tm','td','te','solo','bal'].map(k=>[k,num(c[k],d.cfg[k])])),ratio:Math.min(100,num(c.ratio,50)),
+      ticket:[num(c.ticket?.[0],0),num(c.ticket?.[1],d.cfg.ticket[1])],share:c.share!==false},
+    work:[0,1].map(p=>{const w=Array.isArray(work)?work[p]:null;
+      return{home:w?bit(w[0]):p,wk:WD.map((_,i)=>{const r=w&&Array.isArray(w[1])&&w[1][i]||[];return[r[0]?1:0,isTime(r[1])?r[1]:'08:00',isTime(r[2])?r[2]:'16:30',r[3]?1:0,[1,2].includes(r[4])?r[4]:0]})}})};
+
+  if(ver===3&&T.start){const s=String(pins||'');for(let i=0;i<T.days;i++){const q=s.slice(i*6,i*6+6);if(/^[.01]{6}$/.test(q)&&q!=='......')T.pin3[addD(T.start,i)]=q}}
+  if(T.start&&Array.isArray(notes))for(let i=0;i<T.days;i++){const r=notes[i];if(!Array.isArray(r))continue;const a=[0,1].map(j=>typeof r[j]==='string'?r[j].slice(0,80):'');if(a[0]||a[1])T.note[addD(T.start,i)]=a}
+  {const s=String(opts||'');if(T.start)for(let i=0;i<T.days;i++){const q=s.slice(i*3,i*3+3);if(/^[01][.01]{2}$/.test(q)&&q!=='0..')T.dopt[addD(T.start,i)]=q}}
+  return T;
+}
+let tok='',seq=0;
+const syncHash=()=>{const n=++seq;pack().then(t=>{if(n!==seq)return;tok=t;if(location.hash.slice(1)!==t)try{location.replace('#'+t)}catch(e){}})};
+const _render=render;render=()=>{_render();syncHash()};
+const readHash=async()=>{const t=location.hash.slice(1);if(!t||t===tok)return null;try{return await unpack(t)}catch(e){return null}};
+addEventListener('hashchange',async()=>{const s=await readHash();if(s){snap();S=s;tok=location.hash.slice(1);render()}});
+const framed=(()=>{try{return window.top!==window}catch(e){return true}})();
+$('share-btn').onclick=async()=>{const b=$('share-btn'),m=$('sharemsg');
+  if(framed){m.hidden=false;m.textContent='This link always holds the current plan. Use the Share menu’s Copy link at the top of this page to send it. The other person needs access to this page.';return}
+  const url=location.href.split('#')[0]+'#'+(tok||await pack());
+  try{await navigator.clipboard.writeText(url);b.textContent='Link copied';setTimeout(()=>b.textContent='Share link',1800)}
+  catch(e){m.hidden=false;m.textContent='Copy this link: '+url}};
+
+window.claude?.hot?.snapshot?.(()=>S);
+const boot=async d=>{if(d&&d.v===2)S=d;else{const s=await readHash();if(s)S=s}render()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
