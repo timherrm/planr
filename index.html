@@ -392,7 +392,7 @@ const dayName=d=>pdate(dateOf(d)).toLocaleDateString('en-GB',{weekday:'short',da
 function legText(L,d,k){
   const r=`${P(L.from)} → ${P(1-L.from)}`,t=legTime(L,d,k),when=t?`${t.txt} · `:'';
   if(L.m==='car'){
-    const w=L.who.length===2?`Together in ${poss(L.c)}, ${N(L.d)} drives`:`${N(L.who[0])} drives ${poss(L.c)}`;
+    const w=L.who.length===2?`Together in ${poss(L.c)}`:`${N(L.who[0])} drives ${poss(L.c)}`;
     return`<div>${car(L.c)}<span>${w}, ${r} <em>${when}${L.min} min · ${eu(L.eur)} fuel</em></span></div>`}
   const w=L.who.length===2?'Together by train':`${N(L.who[0])} takes the train`;
   return`<div>${trainI}<span>${w}, ${r} <em>${when}${L.min} min · ${L.eur?eu(L.eur):'ticket covered'}</em></span></div>`;
@@ -542,7 +542,7 @@ function planText(){
   for(let d=0;d<S.days;d++){lines.push('',dayName(d)+(hobby(d)?' (hobby day)':''));
     for(const k of[0,1,2]){const x=plan[3*d+k],a=x.st&1,b=x.st>>1&1;
       for(const L of x.legs){const r=`${pl(L.from)} → ${pl(1-L.from)}`,t=legTime(L,d,k);
-        lines.push(`  ${t?`${tfmt(t.dep)}–${tfmt(t.arr)}`:['Early','Morning','Afternoon'][k]}: `+(L.m==='car'?(L.who.length===2?`together in ${poss(L.c)} (${nm(L.d)} drives)`:`${nm(L.who[0])} drives ${poss(L.c)}`):(L.who.length===2?'together by train':`${nm(L.who[0])} by train`))+`, ${r}`)}
+        lines.push(`  ${t?`${tfmt(t.dep)}–${tfmt(t.arr)}`:['Early','Morning','Afternoon'][k]}: `+(L.m==='car'?(L.who.length===2?`together in ${poss(L.c)}`:`${nm(L.who[0])} drives ${poss(L.c)}`):(L.who.length===2?'together by train':`${nm(L.who[0])} by train`))+`, ${r}`)}
       const rs=k!==1&&prefOf(d,k)>=0?noteOf(d,k?1:0):'';
       lines.push(`  ${SL[k]}: `+(a===b?`together in ${pl(a)}`:`${nm(0)} in ${pl(a)}, ${nm(1)} in ${pl(b)}`)+(rs?` (${rs})`:''))}}
   return lines.join('\n');
