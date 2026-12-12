@@ -38,6 +38,10 @@ button,select,input{font:inherit;color:inherit}
 .btn:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .note{font-size:14px;color:var(--mute);margin:0 0 16px}
+#iooutT{display:block;width:100%;font:13px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink)}
+#iooutT[hidden]{display:none}
+.gfull{grid-column:1/-1}
+.gfull .how{margin:0 0 8px}
 #ioout{display:block;width:calc(100% - 32px);margin:0 16px 16px;font:13px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink)}
 #ioout[hidden]{display:none}
 .iobar{margin-bottom:12px}
@@ -274,6 +278,10 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
         <label><span id="l_t0">His train ticket (€, 0 = D-Ticket)</span><input type="number" id="t0" min="0" step="0.5"></label>
         <label><span id="l_t1">Her train ticket (€)</span><input type="number" id="t1" min="0" step="0.5"></label>
         <label class="chk"><input type="checkbox" id="share"> Either of you may drive either car</label>
+        <div class="gfull"><p class="how">Save the travel settings to a file, then import them into another plan or on another device. Points stay as they are.</p>
+          <div class="bar iobar"><button class="btn" id="expT" type="button">Export travel settings</button><button class="btn" id="impT" type="button">Import travel settings</button><input type="file" id="impTf" accept=".json,application/json" hidden></div>
+          <p class="note" id="iomsgT" role="status" hidden></p>
+          <textarea id="iooutT" class="iotext" rows="6" readonly hidden aria-label="Travel settings as text"></textarea></div>
         <h4>What matters to you</h4>
         <label>Together in the morning (points)<input type="number" id="tm" min="0" step="10"></label>
         <label>Together during the day (points)<input type="number" id="td" min="0" step="10"></label>
@@ -559,7 +567,7 @@ function fillForm(){
   for(const[k,[g]]of Object.entries(F)){const el=$(k);if(el===document.activeElement&&(el.type==='text'||el.type==='number'))continue;
     if(el.type==='checkbox')el.checked=g();else el.value=g();
     el.disabled=!!S.locked||(/^w\d\d(s|e|r|wk)$/.test(k)&&!S.work[+k[1]].wk[+k[2]][0])}
-  if(S.locked){for(const id of['minus','plus','clear','reset','undo','imp'])$(id).disabled=true}else{$('clear').disabled=$('reset').disabled=$('imp').disabled=false;$('undo').disabled=!hist.length}
+  if(S.locked){for(const id of['minus','plus','clear','reset','undo','imp','impT'])$(id).disabled=true}else{$('clear').disabled=$('reset').disabled=$('imp').disabled=$('impT').disabled=false;$('undo').disabled=!hist.length}
 }
 const main=document.querySelector('main');
 main.addEventListener('focusin',e=>{if(F[e.target.id])snap()});
@@ -685,21 +693,27 @@ $('share-btn').onclick=async()=>{const b=$('share-btn'),m=$('sharemsg');
   try{await navigator.clipboard.writeText(url);b.textContent='Link copied';setTimeout(()=>b.textContent='Share link',1800)}
   catch(e){m.hidden=false;m.textContent='Copy this link: '+url}};
 
-/* ---------- export / import your details ---------- */
-const iomsg=(t,err)=>{const m=$('iomsg');m.hidden=false;m.textContent=t;m.classList.toggle('tmiss',!!err)};
-$('exp').onclick=async()=>{
-  const txt=JSON.stringify({app:'planr',kind:'details',v:1,names:S.names,places:S.places,work:S.work.map(w=>[w.home,w.wk])},null,1),fn='planr-details.json',o=$('ioout');
-  o.hidden=true;let done=false;
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);done=true}catch(e){}
-  if(done){iomsg(`Saved ${fn}.`);return}
-  o.value=txt;o.hidden=false;o.select();iomsg('Saving a file isn’t possible here. Copy this text into a file named planr-details.json to import it later.')};
-$('imp').onclick=()=>{if(!S.locked)$('impf').click()};
-$('impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||S.locked)return;
-  try{if(f.size>200000)throw 0;const o=JSON.parse(await f.text());if(!o||o.app!=='planr'||o.kind!=='details')throw 0;
-    const T=fromArr([4,o.names,o.places,null,1,[0,0,0,0],'',{},o.work]);
-    snap();S.names=T.names;S.places=T.places;S.work=T.work;S.sample=false;render();
-    iomsg(`Imported details for ${S.names[0]} and ${S.names[1]}.`)}
-  catch(x){iomsg('That file isn’t a Planr details export. Nothing was changed.',true)}};
+/* ---------- export / import: your details, travel settings ---------- */
+const TRAVEL=['carMin','trainMin','tFrom','tTo','fuel','ticket','share'];
+const IO={
+  details:{fn:'planr-details.json',btn:['exp','imp','impf'],msg:'iomsg',out:'ioout',what:'details',
+    get:()=>({names:S.names,places:S.places,work:S.work.map(w=>[w.home,w.wk])}),
+    put:o=>{const T=fromArr([4,o.names,o.places,null,1,[0,0,0,0],'',{},o.work]);S.names=T.names;S.places=T.places;S.work=T.work;S.sample=false;return`Imported details for ${S.names[0]} and ${S.names[1]}.`}},
+  travel:{fn:'planr-travel.json',btn:['expT','impT','impTf'],msg:'iomsgT',out:'iooutT',what:'travel settings',
+    get:()=>({cfg:Object.fromEntries(TRAVEL.map(k=>[k,S.cfg[k]]))}),
+    put:o=>{if(!o.cfg||typeof o.cfg!=='object')throw 0;const T=fromArr([4,null,null,null,1,[0,0,0,0],'',o.cfg,null]);for(const k of TRAVEL)if(k in o.cfg)S.cfg[k]=T.cfg[k];return'Imported travel settings.'}}};
+for(const[kind,c]of Object.entries(IO)){
+  const msg=(t,err)=>{const m=$(c.msg);m.hidden=false;m.textContent=t;m.classList.toggle('tmiss',!!err)};
+  $(c.btn[0]).onclick=()=>{
+    const txt=JSON.stringify({app:'planr',kind,v:1,...c.get()},null,1),o=$(c.out);o.hidden=true;let done=false;
+    try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=c.fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);done=true}catch(e){}
+    if(done){msg(`Saved ${c.fn}.`);return}
+    o.value=txt;o.hidden=false;o.select();msg(`Saving a file isn’t possible here. Copy this text into a file named ${c.fn} to import it later.`)};
+  $(c.btn[1]).onclick=()=>{if(!S.locked)$(c.btn[2]).click()};
+  $(c.btn[2]).onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||S.locked)return;
+    try{if(f.size>200000)throw 0;const o=JSON.parse(await f.text());if(!o||o.app!=='planr'||o.kind!==kind)throw 0;
+      const before=JSON.stringify(S);const t=c.put(o);hist.push(before);if(hist.length>60)hist.shift();render();msg(t)}
+    catch(x){msg(`That file isn’t a Planr ${c.what} export. Nothing was changed.`,true)}}}
 
 readHash().then(s=>{if(s)S=s;render()});
 }
