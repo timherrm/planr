@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planr trip planner</title>
-<meta name="claude:search" content="A trip planner for two people commuting between two towns, each with a car and the option of a train. Set each person's weekly work schedule, workplace and remote days, choose how nights together are split between both places, pick the first day and add or remove days, mark hobby evenings at home or fix where to be together per morning or evening. Tap names on a day-by-day grid to pin where each person must be. It works out who drives, who rides along or takes the train, with departure times around work, maximising evenings together. Like a carpool or commute scheduler.">
+<meta name="claude:search" content="A trip planner for two people commuting between two towns, each with a car and the option of a train. Set each person's weekly work schedule, workplace and remote days, choose how nights together are split between both places, pick the first day and add or remove days (in a slide-in menu), mark hobby evenings at home or fix where to be together per morning or evening. Tap names on a day-by-day grid to pin where each person must be. It works out who drives, who rides along or takes the train, with departure times around work, maximising evenings together. Like a carpool or commute scheduler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -130,6 +130,19 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--band)}
 .wk{margin:-4px 0 8px;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
 .wk svg{flex:none}
 @media(max-width:480px){.trip{margin-left:0}}
+.mbar{display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin-bottom:12px;border-bottom:1px solid var(--line)}
+#menuBtn{display:inline-flex;gap:8px;align-items:center;flex:none}
+.mrange{margin:0;font:600 15px/1.3 "Inter Tight",Inter,sans-serif}
+.panel{position:fixed;top:0;bottom:0;left:0;width:min(560px,100%);z-index:20;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:12px max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));visibility:hidden;transform:translateX(-100%);box-shadow:0 0 40px rgba(0,0,0,.25)}
+body.menu .panel{visibility:visible;transform:none}
+body.menu{overflow:hidden}
+.scrim{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.35);display:none}
+body.menu .scrim{display:block}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;position:sticky;top:-12px;background:var(--bg);padding:8px 0;z-index:1}
+.phead h2{margin:0;font:700 22px/1.2 "Inter Tight",Inter,sans-serif}
+.pdone{display:block;width:100%;margin-top:8px}
+.panel .period{grid-template-columns:minmax(0,1fr)}
+@media(prefers-reduced-motion:no-preference){.panel{transition:transform .2s ease,visibility .2s}}
 </style>
 </head>
 <body>
@@ -137,7 +150,7 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--band)}
   <div class="wrap">
     <div>
       <h1>Planr</h1>
-      <p>Pin where each of you has to be. Planr works out who drives, who rides along, who takes the train, and where the cars end up, so you spend as many half-days together as possible.</p>
+      <p>Pin where each of you has to be. Planr works out who drives, who rides along, who takes the train, and where the cars end up, so you spend as much time together as possible.</p>
     </div>
     <svg class="route" viewBox="0 0 320 130" aria-hidden="true">
       <path d="M30 92 C110 20,200 120,290 40" fill="none" stroke="#0b5e50" stroke-width="22" stroke-linecap="round"/>
@@ -157,6 +170,14 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--band)}
 
 <main class="band">
   <div class="wrap">
+
+    <div class="mbar">
+      <button class="btn" id="menuBtn" type="button" aria-controls="panel" aria-expanded="false"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Menu</button>
+      <p class="mrange" id="range2"></p>
+    </div>
+    <div class="scrim" id="scrim"></div>
+    <div class="panel" id="panel">
+      <div class="phead"><h2>Days and settings</h2><button class="btn" id="close" type="button" aria-label="Close menu">✕</button></div>
     <section class="period" aria-label="Period">
       <div class="pleft">
       <label class="startl">First day<input type="date" id="start"></label>
@@ -169,24 +190,12 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--band)}
         <p class="rtxt" id="ratioTxt"></p>
       </div>
     </section>
-
-    <div class="bar">
-      <button class="btn" id="undo" type="button">Undo</button>
-      <button class="btn" id="clear" type="button">Clear pins, wishes and hobby days</button>
-      <button class="btn main" id="share-btn" type="button">Share link</button>
-      <button class="btn" id="copy" type="button">Copy plan as text</button>
-      <button class="btn" id="reset" type="button">Reset everything</button>
-    </div>
     <p class="note" id="sample">The work schedules are examples. Change them under Work schedules.</p>
-    <p class="note" id="sharemsg" hidden></p>
-    <textarea id="out" readonly aria-label="Plan as text"></textarea>
-
     <details class="set" id="workbox">
       <summary>Work schedules: where each of you works, and when you start and leave</summary>
       <div class="work" id="work"></div>
       <p class="how pad">On an office day, that person is at their workplace during work hours, and trips are timed so they arrive on time. On a remote day they can be in either place, but trips still wait until work is over. Trips are timed around work: in the morning you leave early enough to start on time, and later you leave once work ends. Saturdays can be set to every week, or to even or odd calendar weeks only. To take a single day off, tap that day's name.</p>
     </details>
-
     <details class="set" id="setbox">
       <summary>Settings: names, places, starting point, travel times and costs</summary>
       <div class="grid">
@@ -218,6 +227,21 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--band)}
         <p class="how">How it plans: every morning, day and evening you spend in the same place earns points. Every trip costs one point per minute per traveller, plus its euros times the € weight, plus the train hassle. Planr checks every combination of where you both are and where both cars are, then picks the plan with the best total that meets your wishes, office hours and hobby days. Trips overnight are only used when nothing else works. Each night away from the stay balance you chose costs the balance strength. His and her place are the places where each of you works. Default times and prices are rough estimates for MD to SDL; replace them with your own.</p>
       </div>
     </details>
+      <div class="bar">
+        <button class="btn" id="clear" type="button">Clear pins, wishes and hobby days</button>
+        <button class="btn" id="reset" type="button">Reset everything</button>
+      </div>
+      <button class="btn main pdone" id="done" type="button">Show the plan</button>
+    </div>
+    <div class="bar">
+      <button class="btn" id="undo" type="button">Undo</button>
+      <button class="btn main" id="share-btn" type="button">Share link</button>
+      <button class="btn" id="copy" type="button">Copy plan as text</button>
+    </div>
+    <p class="note" id="sharemsg" hidden></p>
+    <textarea id="out" readonly aria-label="Plan as text"></textarea>
+
+
 
     <div class="legend" id="legend"></div>
     <div class="days" id="days-out"></div>
@@ -374,7 +398,7 @@ function render(){
   $('sample').style.display=S.sample?'':'none';
   $('rA').textContent=S.places[0];$('rB').textContent=S.places[1];
   if(!S.start){
-    $('figs').innerHTML='';$('legend').innerHTML='';$('range').textContent='No dates chosen yet';
+    $('figs').innerHTML='';$('legend').innerHTML='';$('range').textContent='No dates chosen yet';$('range2').textContent='No dates chosen yet';
     $('days-out').innerHTML=`<div class="empty"><h2>When does your plan start?</h2><p>Pick the first day. The plan starts with 14 days; use −1 day and +1 day to change that.</p><button class="btn main" id="pick" type="button">Pick the first day</button></div>`;
     fillForm();save();render.plan=null;return}
   const plan=solve();
@@ -414,6 +438,7 @@ function render(){
   for(const el of document.querySelectorAll('.pfs'))el.value=dopt(+el.dataset.d)[1+ +el.dataset.k];
   for(const el of document.querySelectorAll('.pfn'))el.value=noteOf(+el.dataset.d,+el.dataset.k);
   $('range').textContent=`${dayName(0)} – ${dayName(S.days-1)} · ${S.days} day${S.days>1?'s':''}${S.days>=MAXD?' (the most)':''}`;
+  $('range2').textContent=`${dayName(0)} – ${dayName(S.days-1)} · ${S.days} day${S.days>1?'s':''}`;
   fillForm();save();
   render.plan=plan;
 }
@@ -454,6 +479,16 @@ const main=document.querySelector('main');
 main.addEventListener('focusin',e=>{if(F[e.target.id])snap()});
 main.addEventListener('input',e=>{const f=F[e.target.id];if(!f)return;if(/^w/.test(e.target.id))S.sample=false;f[1](e.target.type==='checkbox'?e.target.checked:e.target.value);render()});
 
+/* ---------- mobile menu ---------- */
+const panel=$('panel');
+function openMenu(focusId){document.body.classList.add('menu');$('menuBtn').setAttribute('aria-expanded','true');
+  panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Days and settings');
+  const f=focusId&&$(focusId);(f||$('close')).focus();return f}
+function closeMenu(){if(!document.body.classList.contains('menu'))return;document.body.classList.remove('menu');$('menuBtn').setAttribute('aria-expanded','false');
+  panel.removeAttribute('role');panel.removeAttribute('aria-modal');panel.removeAttribute('aria-label');$('menuBtn').focus()}
+$('menuBtn').onclick=()=>openMenu();$('close').onclick=closeMenu;$('done').onclick=closeMenu;$('scrim').onclick=closeMenu;
+addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+
 /* ---------- actions ---------- */
 $('days-out').addEventListener('click',e=>{const b=e.target.closest('.hob');if(!b)return;const d=+b.dataset.d;snap();setOpt(d,0,hobby(d)?'0':'1');render();
   const again=document.querySelector(`.hob[data-d="${d}"]`);if(again)again.focus()});
@@ -464,7 +499,7 @@ let autoFocus=false;
 $('days-out').addEventListener('focusin',e=>{if(!e.target.closest('.pfn'))return;if(autoFocus){autoFocus=false;return}snap()});
 $('days-out').addEventListener('input',e=>{const n=e.target.closest('.pfn');if(!n)return;setNote(+n.dataset.d,+n.dataset.k,n.value);save()});
 $('days-out').addEventListener('change',e=>{if(e.target.closest('.pfn'))render()});
-$('days-out').addEventListener('click',e=>{if(e.target.id!=='pick')return;const s=$('start');s.focus();try{s.showPicker()}catch(x){}});
+$('days-out').addEventListener('click',e=>{if(e.target.id!=='pick')return;const s=openMenu('start');s.focus();try{s.showPicker()}catch(x){}});
 $('days-out').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
   const p=+b.dataset.p,d=+b.dataset.d,k=+b.dataset.k,l=+b.dataset.l;snap();
   setPin(p,d,k,pinOf(p,d,k)===l?-1:l);render();
