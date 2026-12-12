@@ -37,6 +37,10 @@ button,select,input{font:inherit;color:inherit}
 .btn:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .note{font-size:14px;color:var(--mute);margin:0 0 16px}
+#ioout{display:block;width:calc(100% - 32px);margin:0 16px 16px;font:13px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink)}
+#ioout[hidden]{display:none}
+.iobar{margin-bottom:12px}
+.subh{margin:8px 16px 4px;font:600 15px/1.3 "Inter Tight",Inter,sans-serif}
 details.set{border:1px solid var(--line);border-radius:14px;margin-bottom:20px;background:var(--card)}
 details.set summary{cursor:pointer;padding:12px 16px;font-weight:600;min-height:44px;display:flex;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px 16px;padding:4px 16px 16px}
@@ -233,14 +237,28 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
         <p class="rtxt" id="ratioTxt"></p>
       </div>
     </section>
-    <details class="set" id="setbox">
-      <summary>Settings: names, places, starting point, travel times and costs</summary>
+    <p class="note" id="sample">The work schedules are examples. Change them under Your details.</p>
+    <details class="set" id="mebox">
+      <summary>Your details: names, places and work schedules</summary>
       <div class="grid">
         <h4>People and places</h4>
         <label>Man’s name<input type="text" id="n0" maxlength="14"></label>
         <label>Woman’s name<input type="text" id="n1" maxlength="14"></label>
         <label>Place A<input type="text" id="pl0" maxlength="10"></label>
         <label>Place B<input type="text" id="pl1" maxlength="10"></label>
+      </div>
+      <h4 class="subh">Work schedules</h4>
+      <div class="work" id="work"></div>
+      <p class="how pad">On an office day, that person is at their workplace during work hours, and trips are timed so they arrive on time. On a remote day they can be in either place, but trips still wait until work is over. Trips are timed around work: in the morning you leave early enough to start on time, and later you leave once work ends. Saturdays can be set to every week, or to even or odd calendar weeks only. To take a single day off, tap that day's name.</p>
+      <h4 class="subh">Export or import</h4>
+      <p class="how pad">Save these details to a file, then import them into another plan or on another device. Days, pins, wishes, trip changes and settings stay as they are.</p>
+      <div class="bar pad iobar"><button class="btn" id="exp" type="button">Export details</button><button class="btn" id="imp" type="button">Import details</button><input type="file" id="impf" accept=".json,application/json" hidden></div>
+      <p class="note pad" id="iomsg" role="status" hidden></p>
+      <textarea id="ioout" rows="6" readonly hidden aria-label="Your details as text"></textarea>
+    </details>
+    <details class="set" id="setbox">
+      <summary>Settings: travel, costs and points</summary>
+      <div class="grid">
         <h4>The night before the first day</h4>
         <label><span id="l_ip0">He is in</span><select id="ip0" class="plsel"></select></label>
         <label><span id="l_ip1">She is in</span><select id="ip1" class="plsel"></select></label>
@@ -265,12 +283,6 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
         <label>Stay balance strength (points per night off target)<input type="number" id="bal" min="0" step="10"></label>
         <p class="how">How it plans: every morning, day and evening you spend in the same place earns points. Every trip costs one point per minute per traveller, plus its euros times the € weight, plus the train hassle. Planr checks every combination of where you both are and where both cars are, then picks the plan with the best total that meets your wishes, office hours and hobby days. Trips overnight are only used when nothing else works. Each night away from the stay balance you chose costs the balance strength. His and her place are the places where each of you works. Default times and prices are rough estimates for one route; replace them with your own.</p>
       </div>
-    </details>
-    <p class="note" id="sample">The work schedules are examples. Change them under Work schedules.</p>
-    <details class="set" id="workbox">
-      <summary>Work schedules: where each of you works, and when you start and leave</summary>
-      <div class="work" id="work"></div>
-      <p class="how pad">On an office day, that person is at their workplace during work hours, and trips are timed so they arrive on time. On a remote day they can be in either place, but trips still wait until work is over. Trips are timed around work: in the morning you leave early enough to start on time, and later you leave once work ends. Saturdays can be set to every week, or to even or odd calendar weeks only. To take a single day off, tap that day's name.</p>
     </details>
       <div class="bar">
         <button class="btn" id="clear" type="button">Clear pins, wishes, hobby days and trip changes</button>
@@ -546,7 +558,7 @@ function fillForm(){
   for(const[k,[g]]of Object.entries(F)){const el=$(k);if(el===document.activeElement&&(el.type==='text'||el.type==='number'))continue;
     if(el.type==='checkbox')el.checked=g();else el.value=g();
     el.disabled=!!S.locked||(/^w\d\d(s|e|r|wk)$/.test(k)&&!S.work[+k[1]].wk[+k[2]][0])}
-  if(S.locked){for(const id of['minus','plus','clear','reset','undo'])$(id).disabled=true}else{$('clear').disabled=$('reset').disabled=false;$('undo').disabled=!hist.length}
+  if(S.locked){for(const id of['minus','plus','clear','reset','undo','imp'])$(id).disabled=true}else{$('clear').disabled=$('reset').disabled=$('imp').disabled=false;$('undo').disabled=!hist.length}
 }
 const main=document.querySelector('main');
 main.addEventListener('focusin',e=>{if(F[e.target.id])snap()});
@@ -641,7 +653,10 @@ async function pack(){
 }
 async function unpack(t){
   let u8=fromB(t.slice(1));if(t[0]==='z')u8=await pipe(u8,DecompressionStream);else if(t[0]!=='j')throw 0;
-  const o=JSON.parse(new TextDecoder().decode(u8));if(!Array.isArray(o)||![1,2,3,4].includes(o[0]))throw 0;
+  return fromArr(JSON.parse(new TextDecoder().decode(u8)));
+}
+function fromArr(o){
+  if(!Array.isArray(o)||![1,2,3,4].includes(o[0]))throw 0;
   const d=defaults(),str=(v,n,f)=>typeof v==='string'&&v.trim()?v.slice(0,n):f,bit=v=>v===1?1:0,num=(v,f)=>Number.isFinite(v)&&v>=0?v:f;
   const[ver,nm,pl,start,days,init,pins,cfg,work,opts,notes,locked,trips]=o,c=cfg||{};
   const T={v:2,sample:false,locked:locked===1,pins:{},pin3:{},dopt:{},note:{},trip:{},
@@ -670,6 +685,25 @@ $('share-btn').onclick=async()=>{const b=$('share-btn'),m=$('sharemsg');
   const url=location.href.split('#')[0]+'#'+(tok||await pack());
   try{await navigator.clipboard.writeText(url);b.textContent='Link copied';setTimeout(()=>b.textContent='Share link',1800)}
   catch(e){m.hidden=false;m.textContent='Copy this link: '+url}};
+
+/* ---------- export / import your details ---------- */
+let dlNs=null;try{const u=window.claude?.use?.('downloads');if(u&&u.then)u.then(n=>{dlNs=n},()=>{})}catch(e){}
+const iomsg=(t,err)=>{const m=$('iomsg');m.hidden=false;m.textContent=t;m.classList.toggle('tmiss',!!err)};
+$('exp').onclick=async()=>{
+  const txt=JSON.stringify({app:'planr',kind:'details',v:1,names:S.names,places:S.places,work:S.work.map(w=>[w.home,w.wk])},null,1),fn='planr-details.json',o=$('ioout');
+  o.hidden=true;let done=false,why='';
+  if(dlNs){try{await dlNs.save({filename:fn,data:txt});done=true}catch(e){why=e&&e.code==='declined'?'declined':''}}
+  else if(!framed){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);done=true}catch(e){}}
+  if(done){iomsg(`Saved ${fn}.`);return}
+  if(why==='declined'){iomsg('Export cancelled.');return}
+  o.value=txt;o.hidden=false;o.select();iomsg('Saving a file isn’t possible here. Copy this text into a file named planr-details.json to import it later.')};
+$('imp').onclick=()=>{if(!S.locked)$('impf').click()};
+$('impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||S.locked)return;
+  try{if(f.size>200000)throw 0;const o=JSON.parse(await f.text());if(!o||o.app!=='planr'||o.kind!=='details')throw 0;
+    const T=fromArr([4,o.names,o.places,null,1,[0,0,0,0],'',{},o.work]);
+    snap();S.names=T.names;S.places=T.places;S.work=T.work;S.sample=false;render();
+    iomsg(`Imported details for ${S.names[0]} and ${S.names[1]}.`)}
+  catch(x){iomsg('That file isn’t a Planr details export. Nothing was changed.',true)}};
 
 window.claude?.hot?.snapshot?.(()=>S);
 const boot=async d=>{if(d&&d.v===2)S=d;else{const s=await readHash();if(s)S=s}render()};
