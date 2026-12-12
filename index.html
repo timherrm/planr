@@ -432,7 +432,7 @@ function render(){
   plan.forEach((x,s)=>{const a=x.st&1,b=x.st>>1&1;if(a===b){tog++;if(s%3===2){togEve++;if(a===S.work[0].home)nh++;else if(a===S.work[1].home)ng++}}eur+=x.eur;
     x.legs.forEach(L=>L.m==='car'?drives++:trains+=L.who.length)});
   $('figs').innerHTML=[
-    [`${togEve} of ${S.days}`,'evenings together'],
+    [`${togEve} of ${S.days}`,'nights together'],
     [`${nh} · ${ng}`,`nights in ${P(S.work[0].home)} · ${P(S.work[1].home)}`],
     [drives,'car trips'],[trains,'train rides'],[eu(eur),'fuel and tickets']
   ].map(([b,t])=>`<div class="fig"><b>${b}</b><span>${t}</span></div>`).join('');
