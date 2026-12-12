@@ -267,8 +267,8 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
         <h4>The night before the first day</h4>
         <label><span id="l_ip0">He is in</span><select id="ip0" class="plsel"></select></label>
         <label><span id="l_ip1">She is in</span><select id="ip1" class="plsel"></select></label>
-        <label>His car is in<select id="ic0" class="plsel"></select></label>
-        <label>Her car is in<select id="ic1" class="plsel"></select></label>
+        <label><span id="l_ic0">His car is in</span><select id="ic0" class="plsel"></select></label>
+        <label><span id="l_ic1">Her car is in</span><select id="ic1" class="plsel"></select></label>
         <h4>Travel</h4>
         <label>Car, door to door (min)<input type="number" id="carMin" min="1" step="5"></label>
         <label>Train, door to door (min)<input type="number" id="trainMin" min="1" step="5"></label>
@@ -561,6 +561,7 @@ $('work').innerHTML=[0,1].map(p=>`<div class="wp"><label class="wh"><span id="l_
 function fillForm(){
   for(const el of document.querySelectorAll('.plsel')){const v=el.value;el.innerHTML=`<option value="0">${P(0)}</option><option value="1">${P(1)}</option>`;el.value=v}
   $('l_ip0').textContent=`${S.names[0]} is in`;$('l_ip1').textContent=`${S.names[1]} is in`;
+  $('l_ic0').textContent=`${S.names[0]}’s car is in`;$('l_ic1').textContent=`${S.names[1]}’s car is in`;
   $('l_t0').textContent=`${S.names[0]}’s train ticket (€, 0 = D-Ticket)`;$('l_t1').textContent=`${S.names[1]}’s train ticket (€)`;
   $('l_wh0').textContent=`${S.names[0]} works in`;$('l_wh1').textContent=`${S.names[1]} works in`;
   $('minus').disabled=!S.start||S.days<=1;$('plus').disabled=!S.start||S.days>=MAXD;
