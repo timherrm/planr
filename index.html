@@ -214,12 +214,6 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
         <p class="rtxt" id="ratioTxt"></p>
       </div>
     </section>
-    <p class="note" id="sample">The work schedules are examples. Change them under Work schedules.</p>
-    <details class="set" id="workbox">
-      <summary>Work schedules: where each of you works, and when you start and leave</summary>
-      <div class="work" id="work"></div>
-      <p class="how pad">On an office day, that person is at their workplace during work hours, and trips are timed so they arrive on time. On a remote day they can be in either place, but trips still wait until work is over. Trips are timed around work: in the morning you leave early enough to start on time, and later you leave once work ends. Saturdays can be set to every week, or to even or odd calendar weeks only. To take a single day off, tap that day's name.</p>
-    </details>
     <details class="set" id="setbox">
       <summary>Settings: names, places, starting point, travel times and costs</summary>
       <div class="grid">
@@ -250,6 +244,12 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
         <label>Stay balance strength (points per night off target)<input type="number" id="bal" min="0" step="10"></label>
         <p class="how">How it plans: every morning, day and evening you spend in the same place earns points. Every trip costs one point per minute per traveller, plus its euros times the € weight, plus the train hassle. Planr checks every combination of where you both are and where both cars are, then picks the plan with the best total that meets your wishes, office hours and hobby days. Trips overnight are only used when nothing else works. Each night away from the stay balance you chose costs the balance strength. His and her place are the places where each of you works. Default times and prices are rough estimates for one route; replace them with your own.</p>
       </div>
+    </details>
+    <p class="note" id="sample">The work schedules are examples. Change them under Work schedules.</p>
+    <details class="set" id="workbox">
+      <summary>Work schedules: where each of you works, and when you start and leave</summary>
+      <div class="work" id="work"></div>
+      <p class="how pad">On an office day, that person is at their workplace during work hours, and trips are timed so they arrive on time. On a remote day they can be in either place, but trips still wait until work is over. Trips are timed around work: in the morning you leave early enough to start on time, and later you leave once work ends. Saturdays can be set to every week, or to even or odd calendar weeks only. To take a single day off, tap that day's name.</p>
     </details>
       <div class="bar">
         <button class="btn" id="clear" type="button">Clear pins, wishes and hobby days</button>
