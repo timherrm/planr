@@ -275,7 +275,7 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
 
 <script>
 {
-const KEY='planr.v1',MAXD=14;
+const KEY='planr.v1',MAXD=32;
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const pdate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -288,7 +288,7 @@ const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const mkWork=(home,n,s,e)=>({home,wk:WD.map((_,i)=>[i<n?1:0,s,e,0,0])});
 
 function defaults(){
-  return{v:2,names:['He','She'],places:['City A','City B'],start:null,startSet:false,days:14,init:{p:[0,1],c:[0,1]},pins:{},pin3:{},note:{},sample:true,
+  return{v:2,names:['He','She'],places:['City A','City B'],start:null,startSet:false,days:2,init:{p:[0,1],c:[0,1]},pins:{},pin3:{},note:{},sample:true,
     work:[mkWork(0,5,'08:00','16:30'),mkWork(1,4,'07:30','16:00')],
     cfg:{carMin:50,trainMin:80,fuel:7.5,ticket:[0,13],flex:20,eur:3,tm:60,td:60,te:200,solo:40,share:true,ratio:50,bal:80,pref:100},dopt:{}};
 }
@@ -425,7 +425,7 @@ function render(){
   $('rA').textContent=S.places[0];$('rB').textContent=S.places[1];
   if(!S.start){
     $('figs').innerHTML='';$('legend').innerHTML='';$('range').textContent='No dates chosen yet';$('range2').textContent='No dates chosen yet';
-    $('days-out').innerHTML=`<div class="empty"><h2>When does your plan start?</h2><p>Pick the first day. The plan starts with 14 days; use −1 day and +1 day to change that.</p><button class="btn main" id="pick" type="button">Pick the first day</button></div>`;
+    $('days-out').innerHTML=`<div class="empty"><h2>When does your plan start?</h2><p>Pick the first day. The plan starts with 2 days; use −1 day and +1 day to add up to 32.</p><button class="btn main" id="pick" type="button">Pick the first day</button></div>`;
     fillForm();save();render.plan=null;return}
   const plan=solve();
   let tog=0,drives=0,trains=0,eur=0,togEve=0,nh=0,ng=0;
@@ -591,7 +591,7 @@ async function unpack(t){
   const[ver,nm,pl,start,days,init,pins,cfg,work,opts,notes,locked]=o,c=cfg||{};
   const T={v:2,sample:false,locked:locked===1,pins:{},pin3:{},dopt:{},note:{},
     names:[str(nm?.[0],14,'He'),str(nm?.[1],14,'She')],places:[str(pl?.[0],10,'City A'),str(pl?.[1],10,'City B')],
-    start:isDate(start)?start:null,startSet:isDate(start),days:Math.min(MAXD,Math.max(1,parseInt(days)||14)),
+    start:isDate(start)?start:null,startSet:isDate(start),days:Math.min(MAXD,Math.max(1,parseInt(days)||2)),
     init:{p:[bit(init?.[0]),bit(init?.[1])],c:[bit(init?.[2]),bit(init?.[3])]},
     cfg:{...Object.fromEntries(['carMin','trainMin','fuel','flex','eur','tm','td','te','solo','bal'].map(k=>[k,num(c[k],d.cfg[k])])),ratio:Math.min(100,num(c.ratio,50)),
       ticket:[num(c.ticket?.[0],0),num(c.ticket?.[1],d.cfg.ticket[1])],share:c.share!==false},
