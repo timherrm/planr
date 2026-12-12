@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planr trip planner</title>
-<meta name="claude:search" content="A trip planner for two people commuting between two towns, each with a car and the option of a train. Set each person's weekly work schedule, workplace and remote days, choose how nights together are split between both places, pick the first day and add or remove days (in a slide-in menu), mark hobby evenings at home or fix where to be together per morning or evening. Tap names on a day-by-day grid to pin where each person must be. It works out who drives, who rides along or takes the train, with departure times around work, maximising evenings together. The plan can be locked against accidental changes. It has a light and dark mode that can follow the device. Like a carpool or commute scheduler.">
+<meta name="description" content="Planr plans trips and stays for two people living between two towns, each with a car and the option of a train. Set work schedules, pins, wishes and hobby evenings; Planr works out who drives, who rides along or takes the train, and where the cars end up, so you spend as many nights together as possible.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -224,7 +224,7 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
     <div class="scrim" id="scrim"></div>
     <div class="panel" id="panel">
       <div class="phead"><h2>Days and settings</h2><button class="btn" id="close" type="button" aria-label="Close menu">✕</button></div>
-      <div class="lockrow"><button class="btn" id="lockBtn" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2.5" y="7" width="11" height="8" rx="2" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="lockLabel">Lock plan</span></button><p class="note" id="lockNote">Locking prevents accidental changes: wishes, hobby days, pins and settings can’t be changed until you unlock.</p></div>
+      <div class="lockrow"><button class="btn" id="lockBtn" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2.5" y="7" width="11" height="8" rx="2" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="lockLabel">Lock plan</span></button><p class="note" id="lockNote">Locking prevents accidental changes: days, pins, wishes, hobby days, trip changes, your details and settings can’t be changed until you unlock.</p></div>
     <section class="period" aria-label="Period">
       <div class="pleft">
       <label class="startl">First day<input type="date" id="start"></label>
@@ -249,7 +249,7 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
       </div>
       <h4 class="subh">Work schedules</h4>
       <div class="work" id="work"></div>
-      <p class="how pad">On an office day, that person is at their workplace during work hours, and trips are timed so they arrive on time. On a remote day they can be in either place, but trips still wait until work is over. Trips are timed around work: in the morning you leave early enough to start on time, and later you leave once work ends. Saturdays can be set to every week, or to even or odd calendar weeks only. To take a single day off, tap that day's name.</p>
+      <p class="how pad">On an office day, that person is at their workplace during work hours. On a remote day they can work from either place. Either way, trips are timed around work: before work you leave early enough to start on time, and after work you leave once work ends. Saturdays can be set to every week, or to even or odd calendar weeks only. To skip the office on a single day, pin that person to the other place in that day’s Day row.</p>
       <h4 class="subh">Export or import</h4>
       <p class="how pad">Save these details to a file, then import them into another plan or on another device. Days, pins, wishes, trip changes and settings stay as they are.</p>
       <div class="bar pad iobar"><button class="btn" id="exp" type="button">Export details</button><button class="btn" id="imp" type="button">Import details</button><input type="file" id="impf" accept=".json,application/json" hidden></div>
@@ -267,7 +267,7 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
         <h4>Travel</h4>
         <label>Car, door to door (min)<input type="number" id="carMin" min="1" step="5"></label>
         <label>Train, door to door (min)<input type="number" id="trainMin" min="1" step="5"></label>
-        <label>Trains from<input type="time" id="tFrom"></label>
+        <label>Trains from (departure)<input type="time" id="tFrom"></label>
         <label>Trains until (arrival)<input type="time" id="tTo"></label>
         <label>Fuel per car trip (€)<input type="number" id="fuel" min="0" step="0.5"></label>
         <label><span id="l_t0">His train ticket (€, 0 = D-Ticket)</span><input type="number" id="t0" min="0" step="0.5"></label>
@@ -279,9 +279,9 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
         <label>Together in the evening and night (points)<input type="number" id="te" min="0" step="10"></label>
         <label>Each € spent costs (points)<input type="number" id="eur" min="0" step="0.5"></label>
         <label>Extra hassle per train ride (points)<input type="number" id="flex" min="0" step="5"></label>
-        <label>Penalty for driving separately the same way (points)<input type="number" id="solo" min="0" step="5"></label>
+        <label>Penalty for travelling separately the same way (points)<input type="number" id="solo" min="0" step="5"></label>
         <label>Stay balance strength (points per night off target)<input type="number" id="bal" min="0" step="10"></label>
-        <p class="how">How it plans: every morning, day and evening you spend in the same place earns points. Every trip costs one point per minute per traveller, plus its euros times the € weight, plus the train hassle. Planr checks every combination of where you both are and where both cars are, then picks the plan with the best total that meets your wishes, office hours and hobby days. Trips overnight are only used when nothing else works. Each night away from the stay balance you chose costs the balance strength. His and her place are the places where each of you works. Default times and prices are rough estimates for one route; replace them with your own.</p>
+        <p class="how">How it plans: every morning, day and evening you spend in the same place earns points. Every trip costs one point per minute per traveller, plus its euros times the € weight, plus the train hassle for each train ride. Travelling separately the same way costs the penalty, and driving the other person’s car costs a little extra. Planr checks every combination of where you both are and where both cars are, then picks the plan with the best total that meets your pins, wishes, office hours and hobby evenings, and keeps your trip changes where possible. Overnight and early-morning trips are strongly avoided, and trains outside the train hours are only used when nothing else works. Each night away from the stay balance you chose costs the balance strength. His and her place are the places where each of you works. Default times and prices are rough estimates for one route; replace them with your own.</p>
       </div>
     </details>
       <div class="bar">
@@ -304,7 +304,7 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
     <div class="days" id="days-out"></div>
   </div>
 </main>
-<footer class="band"><div class="wrap">Tap a name to pin that person to a place for that morning, day or evening; tap again to unpin. Pins come first. Below each day you can wish where to be together that morning or evening, or make it a hobby day (each of you at home that evening). Wishes come first, but on an office day the plan still gets you to work on time. A hobby evening applies when there is no evening wish. The web address always contains the current plan, so sending the link shares exactly this plan.</div></footer>
+<footer class="band"><div class="wrap">Tap a name to pin that person to a place for that morning, day or evening; tap again to unpin. Below each day you can wish where to be together that morning or evening, or make it a hobby day (each of you at home that evening). Pins come first, then wishes, then office hours, then hobby evenings; a morning wish never stops anyone getting to work on time. Tap a trip to choose who travels and how; Planr re-plans the rest around it. The web address always contains the current plan, so sending the link shares exactly this plan.</div></footer>
 
 <script>
 {
@@ -482,7 +482,7 @@ function render(){
   $('rA').textContent=S.places[0];$('rB').textContent=S.places[1];
   if(!S.start){
     $('figs').innerHTML='';$('legend').innerHTML='';$('range').textContent='No dates chosen yet';$('range2').textContent='No dates chosen yet';
-    $('days-out').innerHTML=`<div class="empty"><h2>When does your plan start?</h2><p>Pick the first day. The plan starts with 2 days; use −1 day and +1 day to add up to 32.</p><button class="btn main" id="pick" type="button">Pick the first day</button></div>`;
+    $('days-out').innerHTML=`<div class="empty"><h2>When does your plan start?</h2><p>Pick the first day. The plan starts with 2 days; use +1 day and −1 day to change its length (up to 32 days).</p><button class="btn main" id="pick" type="button">Pick the first day</button></div>`;
     fillForm();save();render.plan=null;return}
   const plan=solve();
   let tog=0,drives=0,trains=0,eur=0,togEve=0,nh=0,ng=0;
@@ -681,7 +681,6 @@ const readHash=async()=>{const t=location.hash.slice(1);if(!t||t===tok)return nu
 addEventListener('hashchange',async()=>{const s=await readHash();if(s){snap();S=s;tok=location.hash.slice(1);render()}});
 const framed=(()=>{try{return window.top!==window}catch(e){return true}})();
 $('share-btn').onclick=async()=>{const b=$('share-btn'),m=$('sharemsg');
-  if(framed){m.hidden=false;m.textContent='This link always holds the current plan. Use the Share menu’s Copy link at the top of this page to send it. The other person needs access to this page.';return}
   const url=location.href.split('#')[0]+'#'+(tok||await pack());
   try{await navigator.clipboard.writeText(url);b.textContent='Link copied';setTimeout(()=>b.textContent='Share link',1800)}
   catch(e){m.hidden=false;m.textContent='Copy this link: '+url}};
