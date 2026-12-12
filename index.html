@@ -66,7 +66,7 @@ input[type=text],input[type=number],input[type=date],select{font-size:16px;min-h
 .chip:not(.on){flex:0 0 40px;padding:0;border:1.5px dashed var(--ghost);background:var(--ghostbg);color:var(--mute)}
 .chip:not(.on):hover{border-style:solid;color:var(--ink)}
 .col.both .chip.on{flex:1 1 100%}
-/* people sit at the outer edge (MD left, SDL right); empty spots go away from them:
+/* people sit at the outer edge (City A left, City B right); empty spots go away from them:
    toward the middle when each column has one person, to the outer edge when a column is empty */
 .col .cars{order:3}
 .col0 .chip:not(.on){order:2}
@@ -182,8 +182,8 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
       <g transform="translate(205 98) rotate(-12)"><rect x="-19" y="-11" width="38" height="18" rx="5" fill="#ff86bd"/><rect x="-14" y="-7" width="9" height="6" rx="1.5" fill="#00463c"/><rect x="-3" y="-7" width="9" height="6" rx="1.5" fill="#00463c"/><rect x="8" y="-7" width="7" height="6" rx="1.5" fill="#00463c"/></g>
       <circle cx="30" cy="100" r="15" fill="#fff"/><circle cx="30" cy="100" r="6" fill="#00463c"/>
       <circle cx="290" cy="50" r="15" fill="#fff"/><circle cx="290" cy="50" r="6" fill="#00463c"/>
-      <text id="rA" x="30" y="72" fill="#fff" font-size="17" font-weight="700" font-family="Inter Tight,Inter,sans-serif" text-anchor="middle">MD</text>
-      <text id="rB" x="290" y="96" fill="#fff" font-size="17" font-weight="700" font-family="Inter Tight,Inter,sans-serif" text-anchor="middle">SDL</text>
+      <text id="rA" x="30" y="72" fill="#fff" font-size="17" font-weight="700" font-family="Inter Tight,Inter,sans-serif" text-anchor="middle">City A</text>
+      <text id="rB" x="290" y="96" fill="#fff" font-size="17" font-weight="700" font-family="Inter Tight,Inter,sans-serif" text-anchor="middle">City B</text>
     </svg>
     <div class="figs" id="figs"></div>
   </div>
@@ -248,7 +248,7 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
         <label>Extra hassle per train ride (points)<input type="number" id="flex" min="0" step="5"></label>
         <label>Penalty for driving separately the same way (points)<input type="number" id="solo" min="0" step="5"></label>
         <label>Stay balance strength (points per night off target)<input type="number" id="bal" min="0" step="10"></label>
-        <p class="how">How it plans: every morning, day and evening you spend in the same place earns points. Every trip costs one point per minute per traveller, plus its euros times the € weight, plus the train hassle. Planr checks every combination of where you both are and where both cars are, then picks the plan with the best total that meets your wishes, office hours and hobby days. Trips overnight are only used when nothing else works. Each night away from the stay balance you chose costs the balance strength. His and her place are the places where each of you works. Default times and prices are rough estimates for MD to SDL; replace them with your own.</p>
+        <p class="how">How it plans: every morning, day and evening you spend in the same place earns points. Every trip costs one point per minute per traveller, plus its euros times the € weight, plus the train hassle. Planr checks every combination of where you both are and where both cars are, then picks the plan with the best total that meets your wishes, office hours and hobby days. Trips overnight are only used when nothing else works. Each night away from the stay balance you chose costs the balance strength. His and her place are the places where each of you works. Default times and prices are rough estimates for one route; replace them with your own.</p>
       </div>
     </details>
       <div class="bar">
@@ -288,7 +288,7 @@ const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const mkWork=(home,n,s,e)=>({home,wk:WD.map((_,i)=>[i<n?1:0,s,e,0,0])});
 
 function defaults(){
-  return{v:2,names:['He','She'],places:['MD','SDL'],start:null,startSet:false,days:14,init:{p:[0,1],c:[0,1]},pins:{},pin3:{},note:{},sample:true,
+  return{v:2,names:['He','She'],places:['City A','City B'],start:null,startSet:false,days:14,init:{p:[0,1],c:[0,1]},pins:{},pin3:{},note:{},sample:true,
     work:[mkWork(0,5,'08:00','16:30'),mkWork(1,4,'07:30','16:00')],
     cfg:{carMin:50,trainMin:80,fuel:7.5,ticket:[0,13],flex:20,eur:3,tm:60,td:60,te:200,solo:40,share:true,ratio:50,bal:80,pref:100},dopt:{}};
 }
@@ -471,7 +471,7 @@ function render(){
 /* ---------- forms ---------- */
 const F={
   n0:[()=>S.names[0],v=>S.names[0]=v.trim()||'He'],n1:[()=>S.names[1],v=>S.names[1]=v.trim()||'She'],
-  pl0:[()=>S.places[0],v=>S.places[0]=v.trim()||'MD'],pl1:[()=>S.places[1],v=>S.places[1]=v.trim()||'SDL'],
+  pl0:[()=>S.places[0],v=>S.places[0]=v.trim()||'City A'],pl1:[()=>S.places[1],v=>S.places[1]=v.trim()||'City B'],
   start:[()=>S.start||'',v=>{if(isDate(v)){S.start=v;S.startSet=true}}],
   ip0:[()=>S.init.p[0],v=>S.init.p[0]=+v],ip1:[()=>S.init.p[1],v=>S.init.p[1]=+v],
   ic0:[()=>S.init.c[0],v=>S.init.c[0]=+v],ic1:[()=>S.init.c[1],v=>S.init.c[1]=+v],
@@ -590,7 +590,7 @@ async function unpack(t){
   const d=defaults(),str=(v,n,f)=>typeof v==='string'&&v.trim()?v.slice(0,n):f,bit=v=>v===1?1:0,num=(v,f)=>Number.isFinite(v)&&v>=0?v:f;
   const[ver,nm,pl,start,days,init,pins,cfg,work,opts,notes,locked]=o,c=cfg||{};
   const T={v:2,sample:false,locked:locked===1,pins:{},pin3:{},dopt:{},note:{},
-    names:[str(nm?.[0],14,'He'),str(nm?.[1],14,'She')],places:[str(pl?.[0],10,'MD'),str(pl?.[1],10,'SDL')],
+    names:[str(nm?.[0],14,'He'),str(nm?.[1],14,'She')],places:[str(pl?.[0],10,'City A'),str(pl?.[1],10,'City B')],
     start:isDate(start)?start:null,startSet:isDate(start),days:Math.min(MAXD,Math.max(1,parseInt(days)||14)),
     init:{p:[bit(init?.[0]),bit(init?.[1])],c:[bit(init?.[2]),bit(init?.[3])]},
     cfg:{...Object.fromEntries(['carMin','trainMin','fuel','flex','eur','tm','td','te','solo','bal'].map(k=>[k,num(c[k],d.cfg[k])])),ratio:Math.min(100,num(c.ratio,50)),
