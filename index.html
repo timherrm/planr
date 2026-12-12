@@ -134,6 +134,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 .startl{min-width:170px}
 .pbtns{display:flex;gap:8px}
 .pbtns .btn{min-width:88px;font-variant-numeric:tabular-nums}
+.ebtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .empty{border:1.5px dashed var(--line);border-radius:16px;padding:clamp(24px,5vw,56px);text-align:center;grid-column:1/-1}
 .empty h2{font:700 clamp(24px,3vw,32px)/1.1 "Inter Tight",Inter,sans-serif;margin:0 0 8px}
 .empty p{margin:0 auto 16px;color:var(--mute);max-width:46ch}
@@ -564,7 +565,7 @@ function render(){
   $('rA').textContent=S.places[0];$('rB').textContent=S.places[1];
   if(!S.start){
     $('figs').innerHTML='';$('legend').innerHTML='';$('range').textContent='No dates chosen yet';$('range2').textContent='No dates chosen yet';
-    $('days-out').innerHTML=`<div class="empty"><h2>When does your plan start?</h2><p>Pick the first day. The plan starts with 2 days; use +1 day and −1 day to change its length (up to 32 days).</p><button class="btn main" id="pick" type="button">Pick the first day</button></div>`;
+    $('days-out').innerHTML=`<div class="empty"><h2>When does your plan start?</h2><p>Pick the first day. The plan starts with 2 days; use +1 day and −1 day to change its length (up to 32 days). Or try Planr with two weeks of example data.</p><div class="ebtns"><button class="btn main" id="pick" type="button">Pick the first day</button><button class="btn" id="example" type="button">Fill in example data</button></div></div>`;
     fillForm();save();render.plan=null;return}
   const plan=solve();
   let tog=0,drives=0,trains=0,eur=0,togEve=0,nh=0,ng=0;
@@ -686,6 +687,17 @@ $('days-out').addEventListener('focusin',e=>{if(!e.target.closest('.pfn'))return
 $('days-out').addEventListener('input',e=>{const n=e.target.closest('.pfn');if(!n)return;setNote(+n.dataset.d,+n.dataset.k,n.value);save()});
 $('days-out').addEventListener('change',e=>{if(e.target.closest('.pfn'))render()});
 // "Pick the first day": open the menu without the slide, so the date picker opens in place (not mid-slide, half off screen)
+// example data: two weeks from next Monday with names, work, wishes (with reasons), a hobby evening and a pin
+function example(){
+  const t=new Date(),dow=(t.getDay()+6)%7;t.setDate(t.getDate()+(7-dow)%7);const st=ymd(t),D=i=>addD(st,i);
+  snap();S={...defaults(),names:['Max','Lena'],start:st,startSet:true,days:14,sample:true,locked:false};
+  S.dopt[D(2)]='1..';                                   // Wednesday: hobby evening
+  S.dopt[D(4)]='0.1';S.note[D(4)]=['','Dinner with friends'];   // Friday evening together at hers
+  S.dopt[D(5)]='00.';S.note[D(5)]=['Farmers’ market',''];       // Saturday morning together at his
+  S.dopt[D(12)]='0.0';S.note[D(12)]=['','Birthday party'];      // second Saturday evening at his
+  S.pin3[D(9)]='....0.';                                // second Wednesday: Lena is in Max’s city during the day
+  openTrip=-1;render();const f=document.querySelector('.day .tclick')||$('menuBtn');f.focus()}
+$('days-out').addEventListener('click',e=>{if(e.target.id==='example')example()});
 $('days-out').addEventListener('click',e=>{if(e.target.id!=='pick')return;panel.style.transition='none';const s=openMenu('start');void panel.offsetWidth;
   s.focus();try{s.showPicker()}catch(x){}requestAnimationFrame(()=>requestAnimationFrame(()=>{panel.style.transition=''}))});
 $('days-out').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
