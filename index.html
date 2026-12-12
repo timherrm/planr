@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planr trip planner</title>
-<meta name="claude:search" content="A trip planner for two people commuting between two towns, each with a car and the option of a train. Set each person's weekly work schedule, workplace and remote days, choose how nights together are split between both places, pick the first day and add or remove days (in a slide-in menu), mark hobby evenings at home or fix where to be together per morning or evening. Tap names on a day-by-day grid to pin where each person must be. It works out who drives, who rides along or takes the train, with departure times around work, maximising evenings together. Like a carpool or commute scheduler.">
+<meta name="claude:search" content="A trip planner for two people commuting between two towns, each with a car and the option of a train. Set each person's weekly work schedule, workplace and remote days, choose how nights together are split between both places, pick the first day and add or remove days (in a slide-in menu), mark hobby evenings at home or fix where to be together per morning or evening. Tap names on a day-by-day grid to pin where each person must be. It works out who drives, who rides along or takes the train, with departure times around work, maximising evenings together. It has a light and dark mode that can follow the device. Like a carpool or commute scheduler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -14,6 +14,7 @@
 --lime:light-dark(#e6f5c8,#1f3319);--him:light-dark(#1d5fd6,#78a8ff);--her:light-dark(#b8246f,#ff86bd);
 --coral:#ff6f59;--field:light-dark(#ffffff,#0f1916)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -143,7 +144,10 @@ body.menu .scrim{display:block}
 .pdone{display:block;width:100%;margin-top:8px}
 .panel .period{grid-template-columns:minmax(0,1fr)}
 @media(prefers-reduced-motion:no-preference){.panel{transition:transform .2s ease,visibility .2s}}
+#themeBtn{margin-left:auto;display:inline-flex;gap:8px;align-items:center;flex:none}
+@media(max-width:480px){#themeBtn .tl{display:none}#themeBtn{padding:0 12px}}
 </style>
+<script>try{const m=localStorage.getItem('planr.theme');if(m==='light'||m==='dark')document.documentElement.dataset.mode=m}catch(e){}</script>
 </head>
 <body>
 <header class="band">
@@ -174,6 +178,7 @@ body.menu .scrim{display:block}
     <div class="mbar">
       <button class="btn" id="menuBtn" type="button" aria-controls="panel" aria-expanded="false"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Menu</button>
       <p class="mrange" id="range2"></p>
+      <button class="btn" id="themeBtn" type="button"><span class="ti" id="themeIcon"></span><span class="tl" id="themeLabel">Auto</span></button>
     </div>
     <div class="scrim" id="scrim"></div>
     <div class="panel" id="panel">
@@ -478,6 +483,23 @@ function fillForm(){
 const main=document.querySelector('main');
 main.addEventListener('focusin',e=>{if(F[e.target.id])snap()});
 main.addEventListener('input',e=>{const f=F[e.target.id];if(!f)return;if(/^w/.test(e.target.id))S.sample=false;f[1](e.target.type==='checkbox'?e.target.checked:e.target.value);render()});
+
+/* ---------- light / dark mode: auto follows the device ---------- */
+const MODES=['auto','light','dark'];
+const TI={auto:'<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg>',
+ light:'<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1.5v2.5M10 16v2.5M1.5 10H4M16 10h2.5M4 4l1.8 1.8M14.2 14.2 16 16M4 16l1.8-1.8M14.2 5.8 16 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+ dark:'<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M16.5 12.5A7 7 0 0 1 7.5 3.5a7 7 0 1 0 9 9z" fill="currentColor"/></svg>'};
+const TL={auto:'Auto',light:'Light',dark:'Dark'};
+let mode=document.documentElement.dataset.mode||'auto';
+function applyMode(){
+  if(mode==='auto')delete document.documentElement.dataset.mode;else document.documentElement.dataset.mode=mode;
+  try{mode==='auto'?localStorage.removeItem('planr.theme'):localStorage.setItem('planr.theme',mode)}catch(e){}
+  const next=MODES[(MODES.indexOf(mode)+1)%3];
+  $('themeIcon').innerHTML=TI[mode];$('themeLabel').textContent=TL[mode];
+  $('themeBtn').setAttribute('aria-label',`Theme: ${TL[mode]}${mode==='auto'?' (follows your device)':''}. Switch to ${TL[next]}`);
+  $('themeBtn').title=`Theme: ${TL[mode]}${mode==='auto'?' (follows your device)':''}`}
+$('themeBtn').onclick=()=>{mode=MODES[(MODES.indexOf(mode)+1)%3];applyMode()};
+applyMode();
 
 /* ---------- mobile menu ---------- */
 const panel=$('panel');
