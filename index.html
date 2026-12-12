@@ -178,7 +178,8 @@ body.menu .scrim{display:block}
 .phead h2{margin:0;font:700 22px/1.2 "Inter Tight",Inter,sans-serif}
 .pdone{display:block;width:100%;margin-top:8px}
 .panel .period{grid-template-columns:minmax(0,1fr)}
-@media(prefers-reduced-motion:no-preference){.panel{transition:transform .2s ease,visibility .2s}}
+@media(prefers-reduced-motion:no-preference){.panel{transition:transform .2s ease,visibility .2s}body.menu .panel{transition:transform .2s ease,visibility 0s}}
+/* visible at once when opening, so the first-day field can take focus and open its picker */
 #themeBtn{margin-left:auto;display:inline-flex;gap:8px;align-items:center;flex:none}
 @media(max-width:480px){#themeBtn .tl{display:none}#themeBtn{padding:0 12px}}
 .lockrow{display:grid;gap:6px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
