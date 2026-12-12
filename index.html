@@ -13,7 +13,6 @@
 --line:light-dark(#dfe7e3,#22312d);--card:light-dark(#f5f8f6,#121d1a);--band:#00463c;
 --lime:light-dark(#e6f5c8,#0e3a35);--togline:light-dark(#a3cf6f,#3a8f80);--him:light-dark(#1d5fd6,#78a8ff);--her:light-dark(#b8246f,#ff86bd);
 --coral:#ff6f59;--ghost:light-dark(#8fa39b,#5d7169);--ghostbg:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.05));--field:light-dark(#ffffff,#0f1916)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -679,22 +678,18 @@ const syncHash=()=>{const n=++seq;pack().then(t=>{if(n!==seq)return;tok=t;if(loc
 const _render=render;render=()=>{_render();syncHash()};
 const readHash=async()=>{const t=location.hash.slice(1);if(!t||t===tok)return null;try{return await unpack(t)}catch(e){return null}};
 addEventListener('hashchange',async()=>{const s=await readHash();if(s){snap();S=s;tok=location.hash.slice(1);render()}});
-const framed=(()=>{try{return window.top!==window}catch(e){return true}})();
 $('share-btn').onclick=async()=>{const b=$('share-btn'),m=$('sharemsg');
   const url=location.href.split('#')[0]+'#'+(tok||await pack());
   try{await navigator.clipboard.writeText(url);b.textContent='Link copied';setTimeout(()=>b.textContent='Share link',1800)}
   catch(e){m.hidden=false;m.textContent='Copy this link: '+url}};
 
 /* ---------- export / import your details ---------- */
-let dlNs=null;try{const u=window.claude?.use?.('downloads');if(u&&u.then)u.then(n=>{dlNs=n},()=>{})}catch(e){}
 const iomsg=(t,err)=>{const m=$('iomsg');m.hidden=false;m.textContent=t;m.classList.toggle('tmiss',!!err)};
 $('exp').onclick=async()=>{
   const txt=JSON.stringify({app:'planr',kind:'details',v:1,names:S.names,places:S.places,work:S.work.map(w=>[w.home,w.wk])},null,1),fn='planr-details.json',o=$('ioout');
-  o.hidden=true;let done=false,why='';
-  if(dlNs){try{await dlNs.save({filename:fn,data:txt});done=true}catch(e){why=e&&e.code==='declined'?'declined':''}}
-  else if(!framed){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);done=true}catch(e){}}
+  o.hidden=true;let done=false;
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);done=true}catch(e){}
   if(done){iomsg(`Saved ${fn}.`);return}
-  if(why==='declined'){iomsg('Export cancelled.');return}
   o.value=txt;o.hidden=false;o.select();iomsg('Saving a file isn’t possible here. Copy this text into a file named planr-details.json to import it later.')};
 $('imp').onclick=()=>{if(!S.locked)$('impf').click()};
 $('impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||S.locked)return;
@@ -704,9 +699,7 @@ $('impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||
     iomsg(`Imported details for ${S.names[0]} and ${S.names[1]}.`)}
   catch(x){iomsg('That file isn’t a Planr details export. Nothing was changed.',true)}};
 
-window.claude?.hot?.snapshot?.(()=>S);
-const boot=async d=>{if(d&&d.v===2)S=d;else{const s=await readHash();if(s)S=s}render()};
-window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+readHash().then(s=>{if(s)S=s;render()});
 }
 </script>
 </body>
