@@ -11,7 +11,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0b1412);--ink:light-dark(#0f1b18,#e6eee9);--mute:light-dark(#566661,#95a59f);
 --line:light-dark(#dfe7e3,#22312d);--card:light-dark(#f5f8f6,#121d1a);--band:#00463c;
---lime:light-dark(#e6f5c8,#1f3319);--him:light-dark(#1d5fd6,#78a8ff);--her:light-dark(#b8246f,#ff86bd);
+--lime:light-dark(#e6f5c8,#0e3a35);--togline:light-dark(#a3cf6f,#3a8f80);--him:light-dark(#1d5fd6,#78a8ff);--her:light-dark(#b8246f,#ff86bd);
 --coral:#ff6f59;--ghost:light-dark(#8fa39b,#5d7169);--ghostbg:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.05));--field:light-dark(#ffffff,#0f1916)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
@@ -53,7 +53,7 @@ input[type=text],input[type=number],input[type=date],select{font-size:16px;min-h
 .row{display:grid;grid-template-columns:4.6em minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
 .cols{font-size:13px;color:var(--mute);font-weight:600;padding:0 4px 4px}
 .slot{padding:6px 4px;border-radius:12px}
-.slot.tog{background:var(--lime)}
+.slot.tog{background:var(--lime);box-shadow:inset 0 0 0 1.5px var(--togline)}
 .lab{font-size:14px;color:var(--mute)}
 .col{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .chip{flex:1 1 0;min-height:44px;cursor:pointer;border-radius:10px;border:1.5px dashed var(--line);background:transparent;color:var(--mute);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -417,7 +417,7 @@ function render(){
     [`${nh} · ${ng}`,`nights in ${P(S.work[0].home)} · ${P(S.work[1].home)}`],
     [drives,'car trips'],[trains,'train rides'],[eu(eur),'fuel and tickets']
   ].map(([b,t])=>`<div class="fig"><b>${b}</b><span>${t}</span></div>`).join('');
-  $('legend').innerHTML=`<span><i class="sw" style="background:var(--him)"></i>${N(0)}</span><span><i class="sw" style="background:var(--her)"></i>${N(1)}</span><span><i class="sw" style="background:var(--lime);border:1px solid var(--line)"></i>Together</span><span>${lock} Pinned</span><span>${bag} At work</span><span>${home} Wish or hobby evening</span><span>${car(0)}${car(1)} Where the cars are</span>`;
+  $('legend').innerHTML=`<span><i class="sw" style="background:var(--him)"></i>${N(0)}</span><span><i class="sw" style="background:var(--her)"></i>${N(1)}</span><span><i class="sw" style="background:var(--lime);box-shadow:inset 0 0 0 1.5px var(--togline)"></i>Together</span><span>${lock} Pinned</span><span>${bag} At work</span><span>${home} Wish or hobby evening</span><span>${car(0)}${car(1)} Where the cars are</span>`;
   let h='';
   for(let d=0;d<S.days;d++){
     const wk=[0,1].map(p=>{const w=S.work[p].wk[wdOf(d)];
