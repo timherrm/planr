@@ -456,6 +456,8 @@ const trainI=`<svg class="train" viewBox="0 0 20 22" width="18" height="18" aria
 const lock=`<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="2.5" y="7" width="11" height="8" rx="2" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
 const bag=`<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2 15V2.5A1.5 1.5 0 0 1 3.5 1h6A1.5 1.5 0 0 1 11 2.5V6h1.5A1.5 1.5 0 0 1 14 7.5V15zM4 3.5h2v2H4zm3 0h2v2H7zM4 7h2v2H4zm3 0h2v2H7zm-3 3.5h2v2H4zm3 0h2v2H7zm4.5-2.5h1v1.5h-1zm0 3h1V12h-1zM5 15v-1.5h3V15z"/></svg>`;
 const home=`<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.5 1 7.5h2V14h3.8v-4h2.4v4H13V7.5h2z" fill="currentColor"/></svg>`;
+// possessive: "His"/"Her" while the default names He/She are set, otherwise "Timo’s"
+const own=(p,cap=true)=>{if(S.names[p]===['He','She'][p]){const w=['his','her'][p];return cap?w[0].toUpperCase()+w.slice(1):w}return S.names[p]+'’s'};
 const N=p=>esc(S.names[p]),P=l=>esc(S.places[l]),poss=c=>c?'her car':'his car';
 const eu=v=>'€'+(Math.round(v*100)/100).toLocaleString('en-GB',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
 const SL=['Morning','Day','Evening'];
@@ -485,8 +487,8 @@ function render(){
   const lk=!!S.locked;document.body.classList.toggle('locked',lk);$('lockPill').hidden=!lk;
   $('lockBtn').setAttribute('aria-pressed',lk);$('lockLabel').textContent=lk?'Unlock plan':'Lock plan';
   const rv=+S.cfg.ratio,hp=S.work[0].home,gp=S.work[1].home;
-  $('r_l').textContent=`${S.names[0]}’s place (${S.places[hp]})`;$('r_r').textContent=`${S.names[1]}’s place (${S.places[gp]})`;
-  $('ratioTxt').textContent=hp===gp?'You both work in the same place, so this has no effect.':rv===50?'Aim: half the nights at each place':`Aim: ${100-rv}% of nights at ${S.names[0]}’s place, ${rv}% at ${S.names[1]}’s`;
+  $('r_l').textContent=`${own(0)} place (${S.places[hp]})`;$('r_r').textContent=`${own(1)} place (${S.places[gp]})`;
+  $('ratioTxt').textContent=hp===gp?'You both work in the same place, so this has no effect.':rv===50?'Aim: half the nights at each place':`Aim: ${100-rv}% of nights at ${own(0,false)} place, ${rv}% at ${own(1,false)} place`;
   $('sample').style.display=S.sample?'':'none';
   $('rA').textContent=S.places[0];$('rB').textContent=S.places[1];
   if(!S.start){
@@ -561,8 +563,8 @@ $('work').innerHTML=[0,1].map(p=>`<div class="wp"><label class="wh"><span id="l_
 function fillForm(){
   for(const el of document.querySelectorAll('.plsel')){const v=el.value;el.innerHTML=`<option value="0">${P(0)}</option><option value="1">${P(1)}</option>`;el.value=v}
   $('l_ip0').textContent=`${S.names[0]} is in`;$('l_ip1').textContent=`${S.names[1]} is in`;
-  $('l_ic0').textContent=`${S.names[0]}’s car is in`;$('l_ic1').textContent=`${S.names[1]}’s car is in`;
-  $('l_t0').textContent=`${S.names[0]}’s train ticket (€, 0 = D-Ticket)`;$('l_t1').textContent=`${S.names[1]}’s train ticket (€)`;
+  $('l_ic0').textContent=`${own(0)} car is in`;$('l_ic1').textContent=`${own(1)} car is in`;
+  $('l_t0').textContent=`${own(0)} train ticket (€, 0 = D-Ticket)`;$('l_t1').textContent=`${own(1)} train ticket (€)`;
   $('l_wh0').textContent=`${S.names[0]} works in`;$('l_wh1').textContent=`${S.names[1]} works in`;
   $('minus').disabled=!S.start||S.days<=1;$('plus').disabled=!S.start||S.days>=MAXD;
   for(const[k,[g]]of Object.entries(F)){const el=$(k);if(el===document.activeElement&&(el.type==='text'||el.type==='number'))continue;
