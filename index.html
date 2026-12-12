@@ -243,7 +243,7 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
       </div>
     </section>
     <p class="note" id="sample">The work schedules are examples. Change them under Your details.</p>
-    <details class="set" id="mebox">
+    <details class="set" id="mebox" name="menu">
       <summary>Your details: names, places and work schedules</summary>
       <div class="grid">
         <h4>People and places</h4>
@@ -261,7 +261,7 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
       <p class="note pad" id="iomsg" role="status" hidden></p>
       <textarea id="ioout" rows="6" readonly hidden aria-label="Your details as text"></textarea>
     </details>
-    <details class="set" id="setbox">
+    <details class="set" id="setbox" name="menu">
       <summary>Settings: travel, costs and points</summary>
       <div class="grid">
         <h4>The night before the first day</h4>
@@ -716,6 +716,8 @@ for(const[kind,c]of Object.entries(IO)){
       const before=JSON.stringify(S);const t=c.put(o);hist.push(before);if(hist.length>60)hist.shift();render();msg(t)}
     catch(x){msg(`That file isn’t a Planr ${c.what} export. Nothing was changed.`,true)}}}
 
+// only one menu section open at a time (also where details[name] isn't supported)
+for(const d of document.querySelectorAll('details.set'))d.addEventListener('toggle',()=>{if(d.open)for(const o of document.querySelectorAll('details.set'))if(o!==d)o.open=false});
 readHash().then(s=>{if(s)S=s;render()});
 }
 </script>
