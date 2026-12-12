@@ -46,7 +46,7 @@ button,select,input{font:inherit;color:inherit}
 #ioout[hidden]{display:none}
 .iobar{margin-bottom:12px}
 .subh{margin:8px 16px 4px;font:600 15px/1.3 "Inter Tight",Inter,sans-serif}
-details.set{border:1px solid var(--line);border-radius:14px;margin-bottom:20px;background:var(--card)}
+details.set{border:1px solid var(--line);border-radius:14px;margin-bottom:20px;background:var(--card);scroll-margin-top:64px}
 details.set summary{cursor:pointer;padding:12px 16px;font-weight:600;min-height:44px;display:flex;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px 16px;padding:4px 16px 16px}
 .grid h4{grid-column:1/-1;margin:12px 0 0;font:600 15px/1.3 "Inter Tight",Inter,sans-serif}
@@ -717,7 +717,10 @@ for(const[kind,c]of Object.entries(IO)){
     catch(x){msg(`That file isn’t a Planr ${c.what} export. Nothing was changed.`,true)}}}
 
 // only one menu section open at a time (also where details[name] isn't supported)
-for(const d of document.querySelectorAll('details.set'))d.addEventListener('toggle',()=>{if(d.open)for(const o of document.querySelectorAll('details.set'))if(o!==d)o.open=false});
+// and when the one above closes, scroll the opened one back to its start instead of landing in its middle
+for(const d of document.querySelectorAll('details.set'))d.addEventListener('toggle',()=>{if(!d.open)return;
+  for(const o of document.querySelectorAll('details.set'))if(o!==d)o.open=false;
+  requestAnimationFrame(()=>{const top=d.getBoundingClientRect().top,ph=document.querySelector('.phead').getBoundingClientRect().bottom;if(top<ph)d.scrollIntoView({block:'start'})})});
 readHash().then(s=>{if(s)S=s;render()});
 }
 </script>
