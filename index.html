@@ -12,7 +12,7 @@
 --bg:light-dark(#ffffff,#0b1412);--ink:light-dark(#0f1b18,#e6eee9);--mute:light-dark(#566661,#95a59f);
 --line:light-dark(#dfe7e3,#22312d);--card:light-dark(#f5f8f6,#121d1a);--band:#00463c;
 --lime:light-dark(#e6f5c8,#1f3319);--him:light-dark(#1d5fd6,#78a8ff);--her:light-dark(#b8246f,#ff86bd);
---coral:#ff6f59;--field:light-dark(#ffffff,#0f1916)}
+--coral:#ff6f59;--ghost:light-dark(#8fa39b,#5d7169);--ghostbg:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.05));--field:light-dark(#ffffff,#0f1916)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -63,7 +63,8 @@ input[type=text],input[type=number],input[type=date],select{font-size:16px;min-h
 .chip.pin{box-shadow:inset 0 0 0 2px rgba(255,255,255,.75)}
 .chip.ghost-pin{border-style:solid;border-color:var(--coral);color:var(--coral)}
 .chip{position:relative}
-.chip:not(.on){flex:0 0 40px;padding:0}
+.chip:not(.on){flex:0 0 40px;padding:0;border:1.5px dashed var(--ghost);background:var(--ghostbg);color:var(--mute)}
+.chip:not(.on):hover{border-style:solid;color:var(--ink)}
 .col.both .chip.on{flex:1 1 100%}
 .chip .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
 .chip .ic{position:absolute;top:3px;left:4px;display:flex;line-height:0}
