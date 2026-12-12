@@ -49,7 +49,9 @@ input[type=text],input[type=number],input[type=date],select{font-size:16px;min-h
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:16px}
 .day{border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--bg)}
 .day h3{margin:0 0 8px;font:600 17px/1.3 "Inter Tight",Inter,sans-serif;display:flex;justify-content:space-between;gap:8px}
-.day h3 small{font:500 13px Inter,sans-serif;color:var(--mute)}
+.day h3 small{font:500 13px Inter,sans-serif;color:var(--mute);display:flex;align-items:center;gap:8px}
+.rmday{width:28px;height:28px;margin:-4px -4px -4px 0;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--mute);font:600 15px/1 Inter,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
+.rmday:hover{color:var(--ink);border-color:var(--mute)}
 .row{display:grid;grid-template-columns:4.6em minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
 .cols{font-size:13px;color:var(--mute);font-weight:600;padding:0 4px 4px}
 .slot{padding:6px 4px;border-radius:12px}
@@ -159,7 +161,7 @@ body.menu .scrim{display:block}
 #lockBtn[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
 .lockpill{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--band);color:#fff;flex:none}
 .lockpill[hidden]{display:none}
-body.locked .dfoot{display:none}
+body.locked .dfoot,body.locked .rmday{display:none}
 @media(max-width:480px){.lockpill .pt{display:none}.lockpill{padding:8px}.mrange{font-size:14px}}
 body.locked .chip{cursor:default}
 body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
@@ -443,7 +445,7 @@ function render(){
       if(worksOn(p,d))return`${N(p)} ${w[1]}–${w[2]}${w[3]?' remote':''}`;
       return''}).filter(Boolean).join(' · ');
     const hb=hobby(d);
-    h+=`<article class="day${hb?' hobby':''}"><h3>${esc(dayName(d))}<small>Week ${weekOf(d)} · Day ${d+1}</small></h3>${hb?`<p class="wk hb">${home}Hobby day: each of you spends the evening at home</p>`:''}${wk?`<p class="wk">${bag}${wk}</p>`:''}<div class="row cols"><span></span><span>${P(0)}</span><span>${P(1)}</span></div>`;
+    h+=`<article class="day${hb?' hobby':''}"><h3>${esc(dayName(d))}<small>Week ${weekOf(d)} · Day ${d+1}${d===S.days-1&&S.days>1?`<button class="rmday" type="button" aria-label="Remove ${esc(dayName(d))}" title="Remove this day">✕</button>`:''}</small></h3>${hb?`<p class="wk hb">${home}Hobby day: each of you spends the evening at home</p>`:''}${wk?`<p class="wk">${bag}${wk}</p>`:''}<div class="row cols"><span></span><span>${P(0)}</span><span>${P(1)}</span></div>`;
     for(const k of[0,1,2]){const s=3*d+k,x=plan[s],loc=[x.st&1,x.st>>1&1],cl=[x.st>>2&1,x.st>>3&1];
       if(x.legs.length){const work=x.legs.some(L=>legTime(L,d,k));
         h+=`<div class="trip"><span class="when">${[d?'Overnight / early morning':'Early morning',work?'Before work':'In the morning',work?'After work':'In the afternoon'][k]}</span>${x.legs.map(L=>legText(L,d,k)).join('')}</div>`}
@@ -546,6 +548,7 @@ $('days-out').addEventListener('click',e=>{const b=e.target.closest('.chip');if(
   setPin(p,d,k,pinOf(p,d,k)===l?-1:l);render();
   const again=document.querySelector(`.chip[data-p="${p}"][data-d="${d}"][data-k="${k}"][data-l="${l}"]`);if(again)again.focus()});
 $('minus').onclick=()=>{if(S.days>1){snap();S.days--;render()}};
+$('days-out').addEventListener('click',e=>{if(!e.target.closest('.rmday')||S.locked||S.days<=1)return;snap();S.days--;render()});
 $('plus').onclick=()=>{if(S.days<MAXD){snap();S.days++;render()}};
 $('lockBtn').onclick=()=>{S.locked=!S.locked;render()};
 $('undo').disabled=true;
