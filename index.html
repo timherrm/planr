@@ -536,10 +536,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 $('days-out').addEventListener('click',e=>{const b=e.target.closest('.hob');if(!b)return;const d=+b.dataset.d;snap();setOpt(d,0,hobby(d)?'0':'1');render();
   const again=document.querySelector(`.hob[data-d="${d}"]`);if(again)again.focus()});
 $('days-out').addEventListener('change',e=>{const s=e.target.closest('.pfs');if(!s)return;snap();const d=+s.dataset.d,k=+s.dataset.k;setOpt(d,1+k,s.value);if(s.value==='.')setNote(d,k,'');render();
-  if(s.value!=='.'){const n=document.querySelector(`.pfn[data-d="${d}"][data-k="${k}"]`);if(n){autoFocus=true;n.focus()}}});
+  const again=document.querySelector(`.pfs[data-d="${d}"][data-k="${k}"]`);if(again)again.focus()});
 // typing a reason: save as you type, redraw the card text when leaving the field
-let autoFocus=false;
-$('days-out').addEventListener('focusin',e=>{if(!e.target.closest('.pfn'))return;if(autoFocus){autoFocus=false;return}snap()});
+$('days-out').addEventListener('focusin',e=>{if(!e.target.closest('.pfn'))return;snap()});
 $('days-out').addEventListener('input',e=>{const n=e.target.closest('.pfn');if(!n)return;setNote(+n.dataset.d,+n.dataset.k,n.value);save()});
 $('days-out').addEventListener('change',e=>{if(e.target.closest('.pfn'))render()});
 $('days-out').addEventListener('click',e=>{if(e.target.id!=='pick')return;const s=openMenu('start');s.focus();try{s.showPicker()}catch(x){}});
