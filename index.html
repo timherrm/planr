@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planr trip planner</title>
-<meta name="claude:search" content="A trip planner for two people commuting between two towns, each with a car and the option of a train. Set each person's weekly work schedule, workplace and remote days, choose how nights together are split between both places, pick the first day and add or remove days (in a slide-in menu), mark hobby evenings at home or fix where to be together per morning or evening. Tap names on a day-by-day grid to pin where each person must be. It works out who drives, who rides along or takes the train, with departure times around work, maximising evenings together. It has a light and dark mode that can follow the device. Like a carpool or commute scheduler.">
+<meta name="claude:search" content="A trip planner for two people commuting between two towns, each with a car and the option of a train. Set each person's weekly work schedule, workplace and remote days, choose how nights together are split between both places, pick the first day and add or remove days (in a slide-in menu), mark hobby evenings at home or fix where to be together per morning or evening. Tap names on a day-by-day grid to pin where each person must be. It works out who drives, who rides along or takes the train, with departure times around work, maximising evenings together. The plan can be locked against accidental changes. It has a light and dark mode that can follow the device. Like a carpool or commute scheduler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -153,6 +153,16 @@ body.menu .scrim{display:block}
 @media(prefers-reduced-motion:no-preference){.panel{transition:transform .2s ease,visibility .2s}}
 #themeBtn{margin-left:auto;display:inline-flex;gap:8px;align-items:center;flex:none}
 @media(max-width:480px){#themeBtn .tl{display:none}#themeBtn{padding:0 12px}}
+.lockrow{display:grid;gap:6px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.lockrow .note{margin:0}
+#lockBtn{display:inline-flex;gap:8px;align-items:center;justify-self:start}
+#lockBtn[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.lockpill{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--band);color:#fff;flex:none}
+.lockpill[hidden]{display:none}
+body.locked .dfoot{display:none}
+@media(max-width:480px){.lockpill .pt{display:none}.lockpill{padding:8px}.mrange{font-size:14px}}
+body.locked .chip{cursor:default}
+body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
 </style>
 <script>try{const m=localStorage.getItem('planr.theme');if(m==='light'||m==='dark')document.documentElement.dataset.mode=m}catch(e){}</script>
 </head>
@@ -185,11 +195,13 @@ body.menu .scrim{display:block}
     <div class="mbar">
       <button class="btn" id="menuBtn" type="button" aria-controls="panel" aria-expanded="false"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Menu</button>
       <p class="mrange" id="range2"></p>
+      <span class="lockpill" id="lockPill" role="img" aria-label="Plan locked" title="Plan locked" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2.5" y="7" width="11" height="8" rx="2" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="pt">Locked</span></span>
       <button class="btn" id="themeBtn" type="button"><span class="ti" id="themeIcon"></span><span class="tl" id="themeLabel">Auto</span></button>
     </div>
     <div class="scrim" id="scrim"></div>
     <div class="panel" id="panel">
       <div class="phead"><h2>Days and settings</h2><button class="btn" id="close" type="button" aria-label="Close menu">✕</button></div>
+      <div class="lockrow"><button class="btn" id="lockBtn" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2.5" y="7" width="11" height="8" rx="2" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="lockLabel">Lock plan</span></button><p class="note" id="lockNote">Locking prevents accidental changes: wishes, hobby days, pins and settings can’t be changed until you unlock.</p></div>
     <section class="period" aria-label="Period">
       <div class="pleft">
       <label class="startl">First day<input type="date" id="start"></label>
@@ -404,6 +416,8 @@ function legText(L,d,k){
   return`<div>${trainI}<span>${w}, ${r} <em>${when}${L.min} min · ${L.eur?eu(L.eur):'ticket covered'}</em></span></div>`;
 }
 function render(){
+  const lk=!!S.locked;document.body.classList.toggle('locked',lk);$('lockPill').hidden=!lk;
+  $('lockBtn').setAttribute('aria-pressed',lk);$('lockLabel').textContent=lk?'Unlock plan':'Lock plan';
   const rv=+S.cfg.ratio,hp=S.work[0].home,gp=S.work[1].home;
   $('r_l').textContent=`${S.names[0]}’s place (${S.places[hp]})`;$('r_r').textContent=`${S.names[1]}’s place (${S.places[gp]})`;
   $('ratioTxt').textContent=hp===gp?'You both work in the same place, so this has no effect.':rv===50?'Aim: half the nights at each place':`Aim: ${100-rv}% of nights at ${S.names[0]}’s place, ${rv}% at ${S.names[1]}’s`;
@@ -439,7 +453,7 @@ function render(){
       for(const l of[0,1]){h+=`<div class="col col${l}${loc[0]===l&&loc[1]===l?' both':loc[0]!==l&&loc[1]!==l?' nobody':''}">`;
         for(const p of[0,1]){const on=loc[p]===l,w=why(p,d,k),fix=w&&eff(p,d,k)===l;
           const pn=w==='pin'&&fix;
-          h+=`<button type="button" class="chip p${p}${on?' on':''}${fix?' pin':''}" data-p="${p}" data-d="${d}" data-k="${k}" data-l="${l}" aria-pressed="${pn}" aria-label="${N(p)}, ${P(l)}${pn?', pinned':''}" title="${pn?`Unpin ${N(p)}`:`Pin ${N(p)} to ${P(l)}`}${w&&w!=='pin'&&fix?(w==='work'?' (at work)':' (wish or hobby evening)'):''}">${fix?`<i class="ic">${w==='pin'?lock:w==='work'?bag:home}</i>`:''}<span class="nm">${on?N(p):esc([...S.names[p]][0]||'?')}</span></button>`}
+          h+=`<button type="button"${S.locked?' disabled':''} class="chip p${p}${on?' on':''}${fix?' pin':''}" data-p="${p}" data-d="${d}" data-k="${k}" data-l="${l}" aria-pressed="${pn}" aria-label="${N(p)}, ${P(l)}${pn?', pinned':''}" title="${pn?`Unpin ${N(p)}`:`Pin ${N(p)} to ${P(l)}`}${w&&w!=='pin'&&fix?(w==='work'?' (at work)':' (wish or hobby evening)'):''}">${fix?`<i class="ic">${w==='pin'?lock:w==='work'?bag:home}</i>`:''}<span class="nm">${on?N(p):esc([...S.names[p]][0]||'?')}</span></button>`}
         h+=`<div class="cars">${[0,1].filter(c=>cl[c]===l).map(car).join('')}</div></div>`}
       const why_=pf>=0&&k!==1?noteOf(d,k?1:0):'';
       h+=`${why_?`<p class="why">${esc(why_)}</p>`:''}</div>`}
@@ -485,7 +499,8 @@ function fillForm(){
   $('minus').disabled=!S.start||S.days<=1;$('plus').disabled=!S.start||S.days>=MAXD;
   for(const[k,[g]]of Object.entries(F)){const el=$(k);if(el===document.activeElement&&(el.type==='text'||el.type==='number'))continue;
     if(el.type==='checkbox')el.checked=g();else el.value=g();
-    if(/^w\d\d(s|e|r|wk)$/.test(k))el.disabled=!S.work[+k[1]].wk[+k[2]][0]}
+    el.disabled=!!S.locked||(/^w\d\d(s|e|r|wk)$/.test(k)&&!S.work[+k[1]].wk[+k[2]][0])}
+  if(S.locked){for(const id of['minus','plus','clear','reset','undo'])$(id).disabled=true}else{$('clear').disabled=$('reset').disabled=false;$('undo').disabled=!hist.length}
 }
 const main=document.querySelector('main');
 main.addEventListener('focusin',e=>{if(F[e.target.id])snap()});
@@ -535,8 +550,9 @@ $('days-out').addEventListener('click',e=>{const b=e.target.closest('.chip');if(
   const again=document.querySelector(`.chip[data-p="${p}"][data-d="${d}"][data-k="${k}"][data-l="${l}"]`);if(again)again.focus()});
 $('minus').onclick=()=>{if(S.days>1){snap();S.days--;render()}};
 $('plus').onclick=()=>{if(S.days<MAXD){snap();S.days++;render()}};
+$('lockBtn').onclick=()=>{S.locked=!S.locked;render()};
 $('undo').disabled=true;
-$('undo').onclick=()=>{const h=hist.pop();if(h){S=JSON.parse(h);render()}$('undo').disabled=!hist.length};
+$('undo').onclick=()=>{if(S.locked)return;const h=hist.pop();if(h){S={...JSON.parse(h),locked:false};render()}$('undo').disabled=!hist.length};
 $('clear').onclick=()=>{snap();for(let d=0;d<S.days&&S.start;d++){delete S.dopt[dateOf(d)];delete S.pin3[dateOf(d)];delete S.note[dateOf(d)]}render()};
 let armed=0;
 $('reset').onclick=()=>{const b=$('reset');if(!armed){armed=1;b.textContent='Tap again to reset';setTimeout(()=>{armed=0;b.textContent='Reset everything'},3000);return}
@@ -565,7 +581,7 @@ const pipe=async(u8,T)=>new Uint8Array(await new Response(new Blob([u8]).stream(
 async function pack(){
   const pins=!S.start?'':Array.from({length:S.days},(_,d)=>S.pin3[dateOf(d)]||'......').join('');
   const opts=!S.start?'':Array.from({length:S.days},(_,d)=>dopt(d)).join('');
-  const o=[3,S.names,S.places,S.start,S.days,[...S.init.p,...S.init.c],pins,S.cfg,S.work.map(w=>[w.home,w.wk]),opts,!S.start?[]:Array.from({length:S.days},(_,d)=>[noteOf(d,0),noteOf(d,1)])];
+  const o=[3,S.names,S.places,S.start,S.days,[...S.init.p,...S.init.c],pins,S.cfg,S.work.map(w=>[w.home,w.wk]),opts,!S.start?[]:Array.from({length:S.days},(_,d)=>[noteOf(d,0),noteOf(d,1)]),S.locked?1:0];
   const raw=new TextEncoder().encode(JSON.stringify(o));
   try{return'z'+toB(await pipe(raw,CompressionStream))}catch(e){return'j'+toB(raw)}
 }
@@ -573,8 +589,8 @@ async function unpack(t){
   let u8=fromB(t.slice(1));if(t[0]==='z')u8=await pipe(u8,DecompressionStream);else if(t[0]!=='j')throw 0;
   const o=JSON.parse(new TextDecoder().decode(u8));if(!Array.isArray(o)||![1,2,3].includes(o[0]))throw 0;
   const d=defaults(),str=(v,n,f)=>typeof v==='string'&&v.trim()?v.slice(0,n):f,bit=v=>v===1?1:0,num=(v,f)=>Number.isFinite(v)&&v>=0?v:f;
-  const[ver,nm,pl,start,days,init,pins,cfg,work,opts,notes]=o,c=cfg||{};
-  const T={v:2,sample:false,pins:{},pin3:{},dopt:{},note:{},
+  const[ver,nm,pl,start,days,init,pins,cfg,work,opts,notes,locked]=o,c=cfg||{};
+  const T={v:2,sample:false,locked:locked===1,pins:{},pin3:{},dopt:{},note:{},
     names:[str(nm?.[0],14,'He'),str(nm?.[1],14,'She')],places:[str(pl?.[0],10,'MD'),str(pl?.[1],10,'SDL')],
     start:isDate(start)?start:null,startSet:isDate(start),days:Math.min(MAXD,Math.max(1,parseInt(days)||14)),
     init:{p:[bit(init?.[0]),bit(init?.[1])],c:[bit(init?.[2]),bit(init?.[3])]},
