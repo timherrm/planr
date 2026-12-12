@@ -81,8 +81,24 @@ input[type=text],input[type=number],input[type=date],select{font-size:16px;min-h
 .cars{display:flex;gap:2px;width:100%;min-height:18px}
 .cars svg{width:20px;height:16px}
 .trip{margin:4px 0 4px 4.6em;padding:6px 10px;border-radius:10px;background:var(--card);font-size:14px}
-.trip div{display:flex;gap:8px;align-items:flex-start}
-.trip div+div{margin-top:4px}
+.trip .leg{display:flex;gap:8px;align-items:flex-start}
+.trip .leg+.leg{margin-top:4px}
+.trip.ed{position:relative;padding-right:34px}
+.trip.ed>.tclick{cursor:pointer}
+.trip.ed:hover,.trip.open{box-shadow:inset 0 0 0 1px var(--mute)}
+.tpen{position:absolute;right:8px;top:7px;color:var(--mute);line-height:0}
+.tyou{font-weight:600;color:var(--ink);margin-left:6px}
+.tmiss{margin:4px 0 0;font-size:13px;color:light-dark(#9a3412,#fdba74)}
+.tnone{color:var(--mute)}
+.tedit{margin:8px -24px 2px 0;padding-top:8px;border-top:1px solid var(--line);cursor:default}
+.trow{display:grid;gap:4px;margin-bottom:8px}
+.tname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{flex:1 1 auto;min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 13px Inter,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg button[aria-pressed="true"]{background:var(--band);border-color:var(--band);color:#fff}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.tact{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+.tact .btn{min-height:36px;font-size:14px}
 .trip svg{flex:none;margin-top:3px}
 .trip em{font-style:normal;color:var(--mute);display:block;font-size:13px}
 .trip span{min-width:0}
@@ -161,7 +177,7 @@ body.menu .scrim{display:block}
 #lockBtn[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
 .lockpill{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--band);color:#fff;flex:none}
 .lockpill[hidden]{display:none}
-body.locked .dfoot,body.locked .rmday{display:none}
+body.locked .dfoot,body.locked .rmday,body.locked .tpen{display:none}
 @media(max-width:480px){.lockpill .pt{display:none}.lockpill{padding:8px}.mrange{font-size:14px}}
 body.locked .chip{cursor:default}
 body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
@@ -254,7 +270,7 @@ body.locked .chip:not(.on):hover{border-style:dashed;color:var(--mute)}
       <p class="how pad">On an office day, that person is at their workplace during work hours, and trips are timed so they arrive on time. On a remote day they can be in either place, but trips still wait until work is over. Trips are timed around work: in the morning you leave early enough to start on time, and later you leave once work ends. Saturdays can be set to every week, or to even or odd calendar weeks only. To take a single day off, tap that day's name.</p>
     </details>
       <div class="bar">
-        <button class="btn" id="clear" type="button">Clear pins, wishes and hobby days</button>
+        <button class="btn" id="clear" type="button">Clear pins, wishes, hobby days and trip changes</button>
         <button class="btn" id="reset" type="button">Reset everything</button>
       </div>
       <button class="btn main pdone" id="done" type="button">Show the plan</button>
@@ -292,7 +308,7 @@ const mkWork=(home,n,s,e)=>({home,wk:WD.map((_,i)=>[i<n?1:0,s,e,0,0])});
 function defaults(){
   return{v:2,names:['He','She'],places:['City A','City B'],start:null,startSet:false,days:2,init:{p:[0,1],c:[0,1]},pins:{},pin3:{},note:{},sample:true,
     work:[mkWork(0,5,'08:00','16:30'),mkWork(1,4,'07:30','16:00')],
-    cfg:{carMin:50,trainMin:80,fuel:7.5,ticket:[0,13],flex:20,eur:3,tm:60,td:60,te:200,solo:40,share:true,ratio:50,bal:80,pref:100},dopt:{}};
+    cfg:{carMin:50,trainMin:80,fuel:7.5,ticket:[0,13],flex:20,eur:3,tm:60,td:60,te:200,solo:40,share:true,ratio:50,bal:80,pref:100},dopt:{},trip:{}};
 }
 function fromV1(o){ // old format; its pins are no longer used
   const d=defaults(),T={...d,...o,v:2,sample:false,startSet:isDate(o.start),pins:{},cfg:{...d.cfg,...o.cfg},init:{...d.init,...o.init},work:[mkWork(0,0,'08:00','16:30'),mkWork(1,0,'08:00','16:00')]};
@@ -301,7 +317,7 @@ function fromV1(o){ // old format; its pins are no longer used
 function load(){
   const def=defaults();
   try{const s=JSON.parse(localStorage.getItem(KEY));
-    if(s&&s.v===2)return{...def,...s,dopt:s.dopt||{},note:s.note&&typeof s.note==='object'?s.note:{},pin3:s.pin3||{},start:s.startSet&&isDate(s.start)?s.start:null,cfg:{...def.cfg,...s.cfg},init:{...def.init,...s.init}};
+    if(s&&s.v===2)return{...def,...s,dopt:s.dopt||{},note:s.note&&typeof s.note==='object'?s.note:{},pin3:s.pin3||{},trip:s.trip&&typeof s.trip==='object'?s.trip:{},start:s.startSet&&isDate(s.start)?s.start:null,cfg:{...def.cfg,...s.cfg},init:{...def.init,...s.init}};
     if(s&&s.v===1)return fromV1(s)}catch(e){}
   return def;
 }
@@ -334,6 +350,9 @@ function setNote(d,i,v){const a=[...(S.note[dateOf(d)]||['',''])];a[i]=String(v)
 // pins: {date: 6 chars} at index p*3+k; '.' none, '0'/'1' place
 const pinOf=(p,d,k)=>{const c=(S.pin3[dateOf(d)]||'......')[p*3+k];return c==='.'?-1:+c};
 function setPin(p,d,k,v){const a=(S.pin3[dateOf(d)]||'......').split('');a[p*3+k]=v<0?'.':String(v);const s=a.join('');if(s==='......')delete S.pin3[dateOf(d)];else S.pin3[dateOf(d)]=s}
+// your trip choices: {date: 6 chars} at index k*2+p; '.' Planr decides, 0 stays, 1 train, 2 his car, 3 her car, 4 other (cars stay)
+const tripOf=(d,k)=>{const t=(S.trip[dateOf(d)]||'......');return t[k*2]==='.'?null:[+t[k*2],+t[k*2+1]]};
+function setTrip(d,k,v){const a=(S.trip[dateOf(d)]||'......').split('');a[k*2]=v?String(v[0]):'.';a[k*2+1]=v?String(v[1]):'.';const s=a.join('');if(s==='......')delete S.trip[dateOf(d)];else S.trip[dateOf(d)]=s}
 // order: pin > wish > office hours > hobby evening
 const why=(p,d,k)=>{if(pinOf(p,d,k)>=0)return'pin';if(prefOf(d,k)>=0)return'wish';if(sched(p,d,k)>=0)return'work';if(k===2&&hobby(d))return'hobby';return''};
 const eff=(p,d,k)=>{const w=why(p,d,k);return w==='pin'?pinOf(p,d,k):w==='work'?S.work[p].home:w==='wish'?S.work[prefOf(d,k)].home:w==='hobby'?S.work[p].home:-1};
@@ -345,8 +364,8 @@ const tfmt=m=>{m=((m%1440)+1440)%1440;return`${pad(Math.floor(m/60))}:${pad(m%60
 /* ---------- solver ---------- */
 // state bits: he loc | she loc<<1 | his car<<2 | her car<<3  (0 = place A, 1 = place B)
 function move(st,a,b,cfg){
-  const pl=[st&1,st>>1&1],cl=[st>>2&1,st>>3&1],ch=[a,b],users=[[],[]],train=[];
-  for(let p=0;p<2;p++){const x=ch[p];if(x===1)train.push(p);else if(x>=2){const c=x-2;if(cl[c]!==pl[p])return null;users[c].push(p)}}
+  const pl=[st&1,st>>1&1],cl=[st>>2&1,st>>3&1],ch=[a,b],users=[[],[]],train=[],other=[];
+  for(let p=0;p<2;p++){const x=ch[p];if(x===1)train.push(p);else if(x===4)other.push(p);else if(x>=2){const c=x-2;if(cl[c]!==pl[p])return null;users[c].push(p)}}
   if(!cfg.share)for(let c=0;c<2;c++)if(users[c].length&&!users[c].includes(c))return null;
   const np=pl.map((l,p)=>ch[p]?1-l:l),nc=cl.map((l,c)=>users[c].length?1-l:l);
   let eur=0,min=0,cost=0;const legs=[];
@@ -358,10 +377,12 @@ function move(st,a,b,cfg){
   const tgroups=sameTrain?[train]:train.map(p=>[p]);
   for(const g of tgroups){const e=g.reduce((s,p)=>s+cfg.ticket[p],0);eur+=e;min+=cfg.trainMin*g.length;cost+=cfg.flex*g.length;
     legs.push({m:'train',who:g,from:pl[g[0]],min:cfg.trainMin,eur:e})}
+  // other: only when you choose it (a lift, someone brings them); no car moves, no ticket
+  for(const g of other.length===2&&pl[0]===pl[1]?[other]:other.map(p=>[p])){min+=cfg.carMin*g.length;legs.push({m:'other',who:g,from:pl[g[0]],min:cfg.carMin,eur:0})}
   cost+=min+eur*cfg.eur;
-  const sameVeh=(a>=2&&a===b)||(a===1&&b===1);
+  const sameVeh=(a>=1&&a===b);
   if(a&&b&&pl[0]===pl[1]&&!sameVeh)cost+=cfg.solo;
-  return{ns:np[0]|np[1]<<1|nc[0]<<2|nc[1]<<3,cost,eur,min,legs};
+  return{ns:np[0]|np[1]<<1|nc[0]<<2|nc[1]<<3,cost,eur,min,legs,a,b};
 }
 function solve(){
   const cfg=S.cfg,N=S.days*3,moves=[],NIGHT=400;
@@ -370,24 +391,27 @@ function solve(){
     for(let a=0;a<4;a++)for(let b=0;b<4;b++){const m=move(st,a,b,cfg);if(!m)continue;const o=best.get(m.ns);if(!o||m.cost<o.cost-1e-9)best.set(m.ns,m)}
     moves.push([...best.values()])}
   const init=S.init.p[0]|S.init.p[1]<<1|S.init.c[0]<<2|S.init.c[1]<<3;
+  // your trip choices: try hard to use them (OVB per missed choice), so the rest of the plan adapts around them
+  const OVB=1e5,ovs=Array.from({length:N},(_,s)=>tripOf(Math.floor(s/3),s%3));
   // full state = st + 16*(hn*D1+gn): hn/gn = evenings together at his/her home so far
   const D1=S.days+1,SZ=16*D1*D1,hh=S.work[0].home,gh=S.work[1].home,r=Math.min(100,Math.max(0,cfg.ratio))/100;
   let best=new Float64Array(SZ).fill(Infinity);best[init]=0;const back=[];
   for(let s=0;s<N;s++){
     const nb=new Float64Array(SZ).fill(Infinity),prev=new Int32Array(SZ).fill(-1),mv=new Array(SZ),eve=s%3===2,night=s%3===0,tog=[cfg.tm,cfg.td??60,cfg.te][s%3];
+    const ov=ovs[s],om=ov?Array.from({length:16},(_,st)=>move(st,ov[0],ov[1],cfg)):null;
     for(let i=0;i<SZ;i++){if(best[i]===Infinity)continue;const st=i&15,cnt=i>>4,hn=Math.floor(cnt/D1),gn=cnt%D1;
-      for(const m of moves[st]){const ns=m.ns,a=ns&1,b=ns>>1&1;
+      for(const m of om&&om[st]?[om[st],...moves[st]]:moves[st]){const ns=m.ns,a=ns&1,b=ns>>1&1;
         if(pins[0][s]>=0&&pins[0][s]!==a)continue;
         if(pins[1][s]>=0&&pins[1][s]!==b)continue;
         let h2=hn,g2=gn;if(eve&&a===b){if(a===hh)h2++;else if(a===gh)g2++}
-        const j=ns+16*(h2*D1+g2),c=best[i]+m.cost+(night&&m.legs.length?NIGHT:0)-(a===b?tog:0);
+        const j=ns+16*(h2*D1+g2),c=best[i]+m.cost+(night&&m.legs.length?NIGHT:0)-(a===b?tog:0)+(ov&&(m.a!==ov[0]||m.b!==ov[1])?OVB:0);
         if(c<nb[j]-1e-9){nb[j]=c;prev[j]=i;mv[j]=m}}}
     back.push([prev,mv]);best=nb}
   let end=-1,bc=Infinity;
   for(let i=0;i<SZ;i++){if(best[i]===Infinity)continue;const cnt=i>>4,hn=Math.floor(cnt/D1),gn=cnt%D1;
     const c=best[i]+cfg.bal*Math.abs(gn-r*(hn+gn));if(c<bc-1e-9){bc=c;end=i}}
   const out=Array(N);let cur=end;
-  for(let s=N-1;s>=0;s--){const[prev,mv]=back[s],m=mv[cur];out[s]={st:cur&15,legs:m.legs,eur:m.eur};cur=prev[cur]}
+  for(let s=N-1;s>=0;s--){const[prev,mv]=back[s],m=mv[cur],ov=ovs[s];out[s]={st:cur&15,legs:m.legs,eur:m.eur,a:m.a,b:m.b,ov:!!ov,miss:!!ov&&(m.a!==ov[0]||m.b!==ov[1])};cur=prev[cur]}
   return out;
 }
 // when a leg happens: into the day slot = arrive by work start; into the evening = leave when work ends
@@ -409,13 +433,25 @@ const eu=v=>'€'+(Math.round(v*100)/100).toLocaleString('en-GB',{minimumFractio
 const SL=['Morning','Day','Evening'];
 const dayName=d=>pdate(dateOf(d)).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
 
+const pen=`<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M11.3 1.3a1.5 1.5 0 0 1 2.1 0l1.3 1.3a1.5 1.5 0 0 1 0 2.1L5.6 13.8 1.5 14.5l.7-4.1z" fill="currentColor"/></svg>`;
+const otherI=`<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+let openTrip=-1;
+const TOPT=['Stays','Train','His car','Her car','Other'];
+function tripEditor(s,x,plan){
+  const prev=s?plan[s-1].st:S.init.p[0]|S.init.p[1]<<1|S.init.c[0]<<2|S.init.c[1]<<3,pl=[prev&1,prev>>1&1],cl=[prev>>2&1,prev>>3&1],cur=[x.a,x.b];
+  const order=[0,2,3,1,4];
+  return`<div class="tedit" role="group" aria-label="Change this trip">${[0,1].map(p=>`<div class="trow"><span class="tname">${N(p)} <small class="tnone">from ${P(pl[p])}</small></span><div class="seg">${order.map(v=>{const off=(v===2||v===3)&&cl[v-2]!==pl[p];
+    return`<button type="button" class="topt" data-s="${s}" data-p="${p}" data-v="${v}" aria-pressed="${cur[p]===v}"${off?` disabled title="${poss(v-2)[0].toUpperCase()+poss(v-2).slice(1)} is in ${P(cl[v-2])}"`:v===4?' title="Another way, e.g. someone picks them up. The cars stay where they are."':''}>${TOPT[v]}</button>`}).join('')}</div></div>`).join('')}
+    <div class="tact">${x.ov?`<button type="button" class="btn tauto" data-s="${s}">Let Planr choose</button>`:''}<button type="button" class="btn main tdone">Done</button></div></div>`}
 function legText(L,d,k){
   const r=`${P(L.from)} → ${P(1-L.from)}`,t=legTime(L,d,k),when=t?`${t.txt} · `:'';
   if(L.m==='car'){
     const w=L.who.length===2?`Together in ${poss(L.c)}`:`${N(L.who[0])} drives ${poss(L.c)}`;
-    return`<div>${car(L.c)}<span>${w}, ${r} <em>${when}${L.min} min · ${eu(L.eur)} fuel</em></span></div>`}
+    return`<div class="leg">${car(L.c)}<span>${w}, ${r} <em>${when}${L.min} min · ${eu(L.eur)} fuel</em></span></div>`}
+  if(L.m==='other'){const w=L.who.length===2?'Together, another way':`${N(L.who[0])} goes another way`;
+    return`<div class="leg">${otherI}<span>${w}, ${r} <em>${when}cars stay where they are</em></span></div>`}
   const w=L.who.length===2?'Together by train':`${N(L.who[0])} takes the train`;
-  return`<div>${trainI}<span>${w}, ${r} <em>${when}${L.min} min · ${L.eur?eu(L.eur):'ticket covered'}</em></span></div>`;
+  return`<div class="leg">${trainI}<span>${w}, ${r} <em>${when}${L.min} min · ${L.eur?eu(L.eur):'ticket covered'}</em></span></div>`;
 }
 function render(){
   const lk=!!S.locked;document.body.classList.toggle('locked',lk);$('lockPill').hidden=!lk;
@@ -432,7 +468,7 @@ function render(){
   const plan=solve();
   let tog=0,drives=0,trains=0,eur=0,togEve=0,nh=0,ng=0;
   plan.forEach((x,s)=>{const a=x.st&1,b=x.st>>1&1;if(a===b){tog++;if(s%3===2){togEve++;if(a===S.work[0].home)nh++;else if(a===S.work[1].home)ng++}}eur+=x.eur;
-    x.legs.forEach(L=>L.m==='car'?drives++:trains+=L.who.length)});
+    x.legs.forEach(L=>{if(L.m==='car')drives++;else if(L.m==='train')trains+=L.who.length})});
   $('figs').innerHTML=[
     [`${togEve} of ${S.days}`,'nights together'],
     [`${nh} · ${ng}`,`nights in ${P(S.work[0].home)} · ${P(S.work[1].home)}`],
@@ -447,8 +483,9 @@ function render(){
     const hb=hobby(d);
     h+=`<article class="day${hb?' hobby':''}"><h3>${esc(dayName(d))}<small>Week ${weekOf(d)} · Day ${d+1}${d===S.days-1&&S.days>1?`<button class="rmday" type="button" aria-label="Remove ${esc(dayName(d))}" title="Remove this day">✕</button>`:''}</small></h3>${hb?`<p class="wk hb">${home}Hobby day: each of you spends the evening at home</p>`:''}${wk?`<p class="wk">${bag}${wk}</p>`:''}<div class="row cols"><span></span><span>${P(0)}</span><span>${P(1)}</span></div>`;
     for(const k of[0,1,2]){const s=3*d+k,x=plan[s],loc=[x.st&1,x.st>>1&1],cl=[x.st>>2&1,x.st>>3&1];
-      if(x.legs.length){const work=x.legs.some(L=>legTime(L,d,k));
-        h+=`<div class="trip"><span class="when">${[d?'Overnight / early morning':'Early morning',work?'Before work':'In the morning',work?'After work':'In the afternoon'][k]}</span>${x.legs.map(L=>legText(L,d,k)).join('')}</div>`}
+      if(x.legs.length||x.ov||openTrip===s){const work=x.legs.some(L=>legTime(L,d,k)),op=openTrip===s&&!S.locked;
+        const lbl=[d?'Overnight / early morning':'Early morning',work?'Before work':'In the morning',work?'After work':'In the afternoon'][k];
+        h+=`<div class="trip${S.locked?'':' ed'}${op?' open':''}" data-s="${s}"><div class="tclick"${S.locked?'':` role="button" tabindex="0" aria-expanded="${op}" aria-label="${lbl}: change this trip"`}><span class="tpen" aria-hidden="true">${pen}</span><span class="when">${lbl}${x.ov?'<b class="tyou">· your choice</b>':''}</span>${x.legs.length?x.legs.map(L=>legText(L,d,k)).join(''):'<div class="leg tnone">No trip: both stay where they are</div>'}${x.miss?'<p class="tmiss">Your choice doesn’t fit here (a pin, wish, office hours, or a car in the other place), so this is the closest plan.</p>':''}</div>${op?tripEditor(s,x,plan):''}</div>`}
       const pf=prefOf(d,k),fx=pf>=0?(pf?'at hers':'at his'):k===2&&hb?'at home':'';
       h+=`<div class="row slot${loc[0]===loc[1]?' tog':''}"><span class="lab">${SL[k]}${fx?`<small class="pf">${fx}</small>`:''}</span>`;
       for(const l of[0,1]){h+=`<div class="col col${l}${loc[0]===l&&loc[1]===l?' both':loc[0]!==l&&loc[1]!==l?' nobody':''}">`;
@@ -548,12 +585,20 @@ $('days-out').addEventListener('click',e=>{const b=e.target.closest('.chip');if(
   setPin(p,d,k,pinOf(p,d,k)===l?-1:l);render();
   const again=document.querySelector(`.chip[data-p="${p}"][data-d="${d}"][data-k="${k}"][data-l="${l}"]`);if(again)again.focus()});
 $('minus').onclick=()=>{if(S.days>1){snap();S.days--;render()}};
+// trips: click to open the editor, pick per person, or hand the choice back to Planr
+const refocus=sel=>{const e=document.querySelector(sel);if(e)e.focus()};
+$('days-out').addEventListener('click',e=>{if(S.locked)return;
+  const o=e.target.closest('.topt');if(o){const s=+o.dataset.s,p=+o.dataset.p,v=+o.dataset.v,x=render.plan[s],c=[x.a,x.b];c[p]=v;snap();setTrip(Math.floor(s/3),s%3,c);render();refocus(`.topt[data-s="${s}"][data-p="${p}"][data-v="${v}"]`);return}
+  const a=e.target.closest('.tauto');if(a){const s=+a.dataset.s;snap();setTrip(Math.floor(s/3),s%3,null);render();refocus(`.trip[data-s="${s}"] .tclick`);return}
+  if(e.target.closest('.tdone')){const s=openTrip;openTrip=-1;render();refocus(`.trip[data-s="${s}"] .tclick`);return}
+  const t=e.target.closest('.tclick');if(t){const s=+t.parentNode.dataset.s;openTrip=openTrip===s?-1:s;render();refocus(`.trip[data-s="${s}"] .tclick`)}});
+$('days-out').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('tclick')){e.preventDefault();e.target.click()}});
 $('days-out').addEventListener('click',e=>{if(!e.target.closest('.rmday')||S.locked||S.days<=1)return;snap();S.days--;render()});
 $('plus').onclick=()=>{if(S.days<MAXD){snap();S.days++;render()}};
 $('lockBtn').onclick=()=>{S.locked=!S.locked;render()};
 $('undo').disabled=true;
 $('undo').onclick=()=>{if(S.locked)return;const h=hist.pop();if(h){S={...JSON.parse(h),locked:false};render()}$('undo').disabled=!hist.length};
-$('clear').onclick=()=>{snap();for(let d=0;d<S.days&&S.start;d++){delete S.dopt[dateOf(d)];delete S.pin3[dateOf(d)];delete S.note[dateOf(d)]}render()};
+$('clear').onclick=()=>{snap();for(let d=0;d<S.days&&S.start;d++){delete S.dopt[dateOf(d)];delete S.pin3[dateOf(d)];delete S.note[dateOf(d)];delete S.trip[dateOf(d)]}render()};
 let armed=0;
 $('reset').onclick=()=>{const b=$('reset');if(!armed){armed=1;b.textContent='Tap again to reset';setTimeout(()=>{armed=0;b.textContent='Reset everything'},3000);return}
   armed=0;b.textContent='Reset everything';snap();S=defaults();render()};
@@ -564,7 +609,7 @@ function planText(){
   for(let d=0;d<S.days;d++){lines.push('',dayName(d)+(hobby(d)?' (hobby day)':''));
     for(const k of[0,1,2]){const x=plan[3*d+k],a=x.st&1,b=x.st>>1&1;
       for(const L of x.legs){const r=`${pl(L.from)} → ${pl(1-L.from)}`,t=legTime(L,d,k);
-        lines.push(`  ${t?`${tfmt(t.dep)}–${tfmt(t.arr)}`:['Early','Morning','Afternoon'][k]}: `+(L.m==='car'?(L.who.length===2?`together in ${poss(L.c)}`:`${nm(L.who[0])} drives ${poss(L.c)}`):(L.who.length===2?'together by train':`${nm(L.who[0])} by train`))+`, ${r}`)}
+        lines.push(`  ${t?`${tfmt(t.dep)}–${tfmt(t.arr)}`:['Early','Morning','Afternoon'][k]}: `+(L.m==='car'?(L.who.length===2?`together in ${poss(L.c)}`:`${nm(L.who[0])} drives ${poss(L.c)}`):L.m==='other'?(L.who.length===2?'together, another way':`${nm(L.who[0])} another way`):(L.who.length===2?'together by train':`${nm(L.who[0])} by train`))+`, ${r}`)}
       const rs=k!==1&&prefOf(d,k)>=0?noteOf(d,k?1:0):'';
       lines.push(`  ${SL[k]}: `+(a===b?`together in ${pl(a)}`:`${nm(0)} in ${pl(a)}, ${nm(1)} in ${pl(b)}`)+(rs?` (${rs})`:''))}}
   return lines.join('\n');
@@ -581,16 +626,17 @@ const pipe=async(u8,T)=>new Uint8Array(await new Response(new Blob([u8]).stream(
 async function pack(){
   const pins=!S.start?'':Array.from({length:S.days},(_,d)=>S.pin3[dateOf(d)]||'......').join('');
   const opts=!S.start?'':Array.from({length:S.days},(_,d)=>dopt(d)).join('');
-  const o=[3,S.names,S.places,S.start,S.days,[...S.init.p,...S.init.c],pins,S.cfg,S.work.map(w=>[w.home,w.wk]),opts,!S.start?[]:Array.from({length:S.days},(_,d)=>[noteOf(d,0),noteOf(d,1)]),S.locked?1:0];
+  const trips=!S.start?'':Array.from({length:S.days},(_,d)=>S.trip[dateOf(d)]||'......').join('');
+  const o=[4,S.names,S.places,S.start,S.days,[...S.init.p,...S.init.c],pins,S.cfg,S.work.map(w=>[w.home,w.wk]),opts,!S.start?[]:Array.from({length:S.days},(_,d)=>[noteOf(d,0),noteOf(d,1)]),S.locked?1:0,trips];
   const raw=new TextEncoder().encode(JSON.stringify(o));
   try{return'z'+toB(await pipe(raw,CompressionStream))}catch(e){return'j'+toB(raw)}
 }
 async function unpack(t){
   let u8=fromB(t.slice(1));if(t[0]==='z')u8=await pipe(u8,DecompressionStream);else if(t[0]!=='j')throw 0;
-  const o=JSON.parse(new TextDecoder().decode(u8));if(!Array.isArray(o)||![1,2,3].includes(o[0]))throw 0;
+  const o=JSON.parse(new TextDecoder().decode(u8));if(!Array.isArray(o)||![1,2,3,4].includes(o[0]))throw 0;
   const d=defaults(),str=(v,n,f)=>typeof v==='string'&&v.trim()?v.slice(0,n):f,bit=v=>v===1?1:0,num=(v,f)=>Number.isFinite(v)&&v>=0?v:f;
-  const[ver,nm,pl,start,days,init,pins,cfg,work,opts,notes,locked]=o,c=cfg||{};
-  const T={v:2,sample:false,locked:locked===1,pins:{},pin3:{},dopt:{},note:{},
+  const[ver,nm,pl,start,days,init,pins,cfg,work,opts,notes,locked,trips]=o,c=cfg||{};
+  const T={v:2,sample:false,locked:locked===1,pins:{},pin3:{},dopt:{},note:{},trip:{},
     names:[str(nm?.[0],14,'He'),str(nm?.[1],14,'She')],places:[str(pl?.[0],10,'City A'),str(pl?.[1],10,'City B')],
     start:isDate(start)?start:null,startSet:isDate(start),days:Math.min(MAXD,Math.max(1,parseInt(days)||2)),
     init:{p:[bit(init?.[0]),bit(init?.[1])],c:[bit(init?.[2]),bit(init?.[3])]},
@@ -599,7 +645,8 @@ async function unpack(t){
     work:[0,1].map(p=>{const w=Array.isArray(work)?work[p]:null;
       return{home:w?bit(w[0]):p,wk:WD.map((_,i)=>{const r=w&&Array.isArray(w[1])&&w[1][i]||[];return[r[0]?1:0,isTime(r[1])?r[1]:'08:00',isTime(r[2])?r[2]:'16:30',r[3]?1:0,[1,2].includes(r[4])?r[4]:0]})}})};
 
-  if(ver===3&&T.start){const s=String(pins||'');for(let i=0;i<T.days;i++){const q=s.slice(i*6,i*6+6);if(/^[.01]{6}$/.test(q)&&q!=='......')T.pin3[addD(T.start,i)]=q}}
+  if(T.start&&typeof trips==='string')for(let i=0;i<T.days;i++){const q=trips.slice(i*6,i*6+6);if(/^([.][.]|[0-4][0-4]){3}$/.test(q)&&q!=='......')T.trip[addD(T.start,i)]=q}
+  if(ver>=3&&T.start){const s=String(pins||'');for(let i=0;i<T.days;i++){const q=s.slice(i*6,i*6+6);if(/^[.01]{6}$/.test(q)&&q!=='......')T.pin3[addD(T.start,i)]=q}}
   if(T.start&&Array.isArray(notes))for(let i=0;i<T.days;i++){const r=notes[i];if(!Array.isArray(r))continue;const a=[0,1].map(j=>typeof r[j]==='string'?r[j].slice(0,80):'');if(a[0]||a[1])T.note[addD(T.start,i)]=a}
   {const s=String(opts||'');if(T.start)for(let i=0;i<T.days;i++){const q=s.slice(i*3,i*3+3);if(/^[01][.01]{2}$/.test(q)&&q!=='0..')T.dopt[addD(T.start,i)]=q}}
   return T;
